@@ -2,9 +2,12 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './index.css';
+import { PanelProvider } from './panel';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <PanelProvider>
+      <App />
+    </PanelProvider>
   </StrictMode>,
 );
