@@ -1,0 +1,9 @@
+node_modules/
+dist/
+
+# Everything the panel downloads or generates at run time:
+# SteamCMD, the Rust server itself, settings with secrets, backups, exports.
+runtime/
+
+*.log
+.env
