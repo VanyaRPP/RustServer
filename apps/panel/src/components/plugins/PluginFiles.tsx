@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PluginFile, PluginFileContent, SaveFileResult } from '@rust-panel/shared';
 import { errorMessage, get, put } from '@/lib/api';
+import { downloadText } from '@/lib/download';
 import { Button } from '../ui';
 import { FileEditor, MAX_EDIT_BYTES, savedNotice } from './FileEditor';
 
@@ -12,16 +13,6 @@ function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} Б`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} КБ`;
   return `${(bytes / 1024 / 1024).toFixed(1)} МБ`;
-}
-
-/** Hands a text file to the browser's download. */
-function download(fileName: string, content: string) {
-  const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  a.click();
-  URL.revokeObjectURL(url);
 }
 
 /**
@@ -60,7 +51,7 @@ export function PluginFiles({ name }: { name: string }) {
     setError(null);
     try {
       const file = await get<PluginFileContent>(`/api/plugins/${name}/file?path=${encodeURIComponent(path)}`);
-      download(basename(path), file.content);
+      downloadText(basename(path), file.content);
     } catch (err) {
       setError(errorMessage(err));
     }
