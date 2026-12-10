@@ -4,14 +4,14 @@
     {
       "name": "panel",
       "runtimeExecutable": "node",
-      "runtimeArgs": ["dist/panel.mjs"],
+      "runtimeArgs": ["apps/api/dist/main.js"],
       "port": 3000
     },
     {
       "name": "dev",
       "runtimeExecutable": "cmd",
       "runtimeArgs": ["/c", "npm", "run", "dev"],
-      "port": 5173
+      "port": 3001
     }
   ]
 }

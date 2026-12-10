@@ -1,0 +1,18 @@
+@import "tailwindcss";
+
+@theme {
+  --color-accent-400: #e8824f;
+  --color-accent-500: #d4622b;
+  --color-accent-600: #b54d1e;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background-color: var(--color-zinc-950);
+  color: var(--color-zinc-100);
+  color-scheme: dark;
+}

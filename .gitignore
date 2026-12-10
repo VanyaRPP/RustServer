@@ -1,5 +1,11 @@
 node_modules/
-dist/
+
+# Build output
+apps/api/dist/
+apps/panel/.next/
+apps/panel/out/
+apps/panel/next-env.d.ts
+*.tsbuildinfo
 
 # Everything the panel downloads or generates at run time:
 # SteamCMD, the Rust server itself, settings with secrets, backups, exports.
@@ -7,3 +13,4 @@ runtime/
 
 *.log
 .env
+.env.*
