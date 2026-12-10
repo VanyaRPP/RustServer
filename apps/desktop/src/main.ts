@@ -8,10 +8,46 @@ import { existsSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { app, BrowserWindow, Menu, nativeImage, shell, Tray } from 'electron';
+import { TRAY_ICON, WINDOW_ICON } from './icons.generated';
 
 const PORT = Number(process.env.PANEL_PORT ?? 3000);
 const PANEL_URL = `http://127.0.0.1:${PORT}/`;
 const START_TIMEOUT_MS = 60_000;
+
+// The tray is outside the panel, so it follows the Windows language (the panel has its own switch).
+const TEXTS = {
+  en: {
+    open: 'Open panel',
+    browser: 'Open in browser',
+    data: 'Data folder',
+    exit: 'Exit (the Rust server keeps running)',
+    hintTitle: 'Rust Panel is still running',
+    hint: 'It keeps watching the server from the tray. To exit, right-click the tray icon and choose Exit.',
+  },
+  uk: {
+    open: 'Відкрити панель',
+    browser: 'Відкрити в браузері',
+    data: 'Папка з даними',
+    exit: 'Вийти (сервер Rust працюватиме далі)',
+    hintTitle: 'Rust Panel працює у треї',
+    hint: 'Панель далі стежить за сервером. Щоб вийти — правий клік по іконці в треї → «Вийти».',
+  },
+  ru: {
+    open: 'Открыть панель',
+    browser: 'Открыть в браузере',
+    data: 'Папка с данными',
+    exit: 'Выйти (сервер Rust продолжит работать)',
+    hintTitle: 'Rust Panel работает в трее',
+    hint: 'Панель продолжает следить за сервером. Чтобы выйти — правый клик по иконке в трее → «Выйти».',
+  },
+};
+
+function texts(): (typeof TEXTS)['en'] {
+  const locale = app.getLocale().toLowerCase();
+  if (locale.startsWith('uk')) return TEXTS.uk;
+  if (locale.startsWith('ru')) return TEXTS.ru;
+  return TEXTS.en;
+}
 
 let window: BrowserWindow | null = null;
 let tray: Tray | null = null;
@@ -73,27 +109,9 @@ function startApi(): void {
   process.env.PANEL_RUNTIME_DIR = dataDir();
   process.env.PANEL_STATIC_DIR = staticDir();
   const bundle = path.join(__dirname, 'api.cjs');
-  if (!existsSync(bundle)) throw new Error(`Немає ${bundle}: спершу npm run bundle.`);
+  if (!existsSync(bundle)) throw new Error(`No ${bundle}: run "npm run bundle" first.`);
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require(bundle);
-}
-
-/** A 16×16 orange square: the tray icon, drawn here so the app needs no image files. */
-function trayIcon(): Electron.NativeImage {
-  const size = 16;
-  const pixels = Buffer.alloc(size * size * 4);
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const inside = x >= 2 && x <= 13 && y >= 2 && y <= 13;
-      const i = (y * size + x) * 4;
-      // BGRA
-      pixels[i] = inside ? 0x2b : 0;
-      pixels[i + 1] = inside ? 0x62 : 0;
-      pixels[i + 2] = inside ? 0xd4 : 0;
-      pixels[i + 3] = inside ? 0xff : 0;
-    }
-  }
-  return nativeImage.createFromBitmap(pixels, { width: size, height: size });
 }
 
 function showWindow(): void {
@@ -104,7 +122,7 @@ function showWindow(): void {
       minWidth: 420,
       minHeight: 500,
       title: 'Rust Panel',
-      icon: trayIcon(),
+      icon: nativeImage.createFromDataURL(WINDOW_ICON),
       backgroundColor: '#09090b',
       autoHideMenuBar: true,
       webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
@@ -129,10 +147,7 @@ function showWindow(): void {
       window?.hide();
       if (!trayHintShown && tray) {
         trayHintShown = true;
-        tray.displayBalloon({
-          title: 'Rust Panel працює у треї',
-          content: 'Панель далі стежить за сервером. Щоб вийти — правий клік по іконці в треї → «Вийти».',
-        });
+        tray.displayBalloon({ title: texts().hintTitle, content: texts().hint });
       }
     });
     window.on('closed', () => (window = null));
@@ -143,16 +158,17 @@ function showWindow(): void {
 }
 
 function createTray(): void {
-  tray = new Tray(trayIcon());
+  const t = texts();
+  tray = new Tray(nativeImage.createFromDataURL(TRAY_ICON));
   tray.setToolTip('Rust Panel');
   tray.setContextMenu(
     Menu.buildFromTemplate([
-      { label: 'Відкрити панель', click: showWindow },
-      { label: 'Відкрити в браузері', click: () => void shell.openExternal(PANEL_URL) },
-      { label: 'Папка з даними', click: () => void shell.openPath(dataDir()) },
+      { label: t.open, click: showWindow },
+      { label: t.browser, click: () => void shell.openExternal(PANEL_URL) },
+      { label: t.data, click: () => void shell.openPath(dataDir()) },
       { type: 'separator' },
       {
-        label: 'Вийти (сервер Rust працюватиме далі)',
+        label: t.exit,
         click: () => {
           quitting = true;
           app.quit();

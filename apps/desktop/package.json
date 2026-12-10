@@ -2,9 +2,11 @@
   "name": "@rust-panel/desktop",
   "version": "0.2.0",
   "private": true,
-  "description": "Rust Panel як програма для Windows: Electron-вікно над тим самим API і панеллю.",
+  "description": "Rust Panel as a Windows app: an Electron window over the same API and panel.",
+  "author": "Rust Panel contributors",
   "main": "dist/main.js",
   "scripts": {
+    "icons": "electron scripts/render-icon.cjs",
     "bundle": "node scripts/bundle.mjs",
     "start": "npm run bundle && electron .",
     "dist": "npm run bundle && electron-builder --win portable --x64",
@@ -38,7 +40,7 @@
           ]
         }
       ],
-      "signAndEditExecutable": false
+      "icon": "build/icon.ico"
     },
     "portable": {
       "artifactName": "RustPanel.exe"
