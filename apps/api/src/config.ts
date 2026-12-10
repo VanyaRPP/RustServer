@@ -34,8 +34,10 @@ export const paths = {
   panelConfig: path.join(RUNTIME_DIR, 'panel.json'),
   /** The latest map image the server uploaded (CurrentMap). */
   currentMap: path.join(RUNTIME_DIR, 'map.json'),
-  /** Rust's save folders, one per identity. */
+  /** Rust's save folders, one per identity. Bans and roles are in <identity>/cfg. */
   serverData: path.join(RUNTIME_DIR, 'rust', 'server'),
+  /** Players the panel has seen (KnownPlayer by Steam ID). */
+  playersHistory: path.join(RUNTIME_DIR, 'players.json'),
   pidFile: path.join(RUNTIME_DIR, 'server.pid'),
   downloads: path.join(RUNTIME_DIR, 'downloads'),
   /** Written when the panel installs Oxide, so it can put Oxide back after Rust updates. */

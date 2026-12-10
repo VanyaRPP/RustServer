@@ -140,6 +140,51 @@ export interface RustMapsLimits {
   concurrent: { current: number; allowed: number };
 }
 
+// --- Players ---
+
+export type PlayerRole = 'owner' | 'moderator' | 'player';
+
+export interface OnlinePlayer {
+  steamId: string;
+  name: string;
+  ping: number;
+  connectedSeconds: number;
+  health: number;
+  muted: boolean;
+}
+
+export interface BanEntry {
+  steamId: string;
+  name: string;
+  reason: string;
+  /** null for a permanent ban. */
+  expiresAt: string | null;
+}
+
+export interface StaffEntry {
+  steamId: string;
+  name: string;
+  role: Exclude<PlayerRole, 'player'>;
+}
+
+/** A player the panel has seen on the server. */
+export interface KnownPlayer {
+  steamId: string;
+  name: string;
+  firstSeen: string;
+  lastSeen: string;
+}
+
+export interface PlayersOverview {
+  /** Bans and roles change over RCON while running, in the config files while stopped. */
+  serverRunning: boolean;
+  /** null when the server console cannot be asked (server not running). */
+  online: OnlinePlayer[] | null;
+  known: KnownPlayer[];
+  bans: BanEntry[];
+  staff: StaffEntry[];
+}
+
 // --- Plugins (Oxide / uMod) ---
 
 export interface OxideStatus {
