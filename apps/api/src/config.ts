@@ -5,6 +5,9 @@ export const ROOT = path.resolve(__dirname, '..', '..', '..');
 
 export const PANEL_VERSION = '0.2.0';
 
+/** Sent to GitHub and uMod. A generic client name, nothing about the user. */
+export const USER_AGENT = `RustPanel/${PANEL_VERSION}`;
+
 // The panel listens on localhost only unless told otherwise.
 export const HOST = process.env.PANEL_HOST ?? '127.0.0.1';
 export const PORT = Number(process.env.PANEL_PORT ?? 3000);
@@ -28,6 +31,13 @@ export const paths = {
   rustLog: path.join(RUNTIME_DIR, 'logs', 'rust.log'),
   settings: path.join(RUNTIME_DIR, 'settings.json'),
   pidFile: path.join(RUNTIME_DIR, 'server.pid'),
+  downloads: path.join(RUNTIME_DIR, 'downloads'),
+  /** Written when the panel installs Oxide, so it can put Oxide back after Rust updates. */
+  oxideManifest: path.join(RUNTIME_DIR, 'oxide.json'),
+  oxideCoreDll: path.join(RUNTIME_DIR, 'rust', 'RustDedicated_Data', 'Managed', 'Oxide.Core.dll'),
+  // Oxide keeps its own files in "oxide" next to RustDedicated.exe.
+  oxidePlugins: path.join(RUNTIME_DIR, 'rust', 'oxide', 'plugins'),
+  oxideConfig: path.join(RUNTIME_DIR, 'rust', 'oxide', 'config'),
   /** The panel's static export (`next build`). */
   panelOut: path.join(ROOT, 'apps', 'panel', 'out'),
 };

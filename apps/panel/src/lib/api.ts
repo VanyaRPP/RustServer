@@ -1,9 +1,9 @@
-/** POSTs to the panel API and throws with the API's message on failure. */
-export async function post(path: string, body?: unknown): Promise<void> {
+/** Calls the panel API; throws with the API's message on failure. */
+async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const init: RequestInit =
     body === undefined
-      ? { method: 'POST' }
-      : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+      ? { method }
+      : { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
 
   let res: Response;
   try {
@@ -11,7 +11,8 @@ export async function post(path: string, body?: unknown): Promise<void> {
   } catch {
     throw new Error('Панель не відповідає.');
   }
-  if (res.ok) return;
+
+  if (res.ok) return (await res.json()) as T;
 
   let message = `Помилка ${res.status}`;
   try {
@@ -24,3 +25,10 @@ export async function post(path: string, body?: unknown): Promise<void> {
   }
   throw new Error(message);
 }
+
+export const get = <T>(path: string) => request<T>('GET', path);
+export const post = (path: string, body?: unknown) => request<unknown>('POST', path, body).then(() => undefined);
+export const put = (path: string, body: unknown) => request<unknown>('PUT', path, body).then(() => undefined);
+export const del = (path: string) => request<unknown>('DELETE', path).then(() => undefined);
+
+export const errorMessage = (err: unknown) => (err instanceof Error ? err.message : String(err));

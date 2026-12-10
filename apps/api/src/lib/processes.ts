@@ -1,9 +1,24 @@
 import { execFile } from 'node:child_process';
 import { networkInterfaces } from 'node:os';
+import path from 'node:path';
 import { promisify } from 'node:util';
 import type { ConnectAddress } from '@rust-panel/shared';
 
 const execFileAsync = promisify(execFile);
+
+// Windows' own bsdtar, which can unpack .zip. A plain "tar" could resolve to
+// Git's GNU tar, which cannot.
+const TAR = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe');
+
+/** Unpacks a .zip into `dest`, overwriting files that are already there. */
+export async function extractZip(zip: string, dest: string): Promise<void> {
+  try {
+    await execFileAsync(TAR, ['-xf', zip, '-C', dest], { windowsHide: true });
+  } catch (err) {
+    const stderr = (err as { stderr?: string }).stderr?.trim();
+    throw new Error(`не вдалося розпакувати ${path.basename(zip)}${stderr ? `: ${stderr}` : ''}`);
+  }
+}
 
 export function isAlive(pid: number): boolean {
   try {

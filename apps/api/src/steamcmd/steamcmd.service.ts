@@ -5,10 +5,10 @@ import path from 'node:path';
 import { Injectable } from '@nestjs/common';
 import { RUST_APP_ID, STEAMCMD_URL, paths } from '../config';
 import { LogTail } from '../lib/log-tail';
+import { extractZip } from '../lib/processes';
 
-// Windows' own bsdtar, which can unpack .zip. A plain "tar" could resolve to
-// Git's GNU tar, which cannot.
-const TAR = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe');
+/** How a SteamCMD run ended: files changed, nothing to do, or failure. */
+export type UpdateResult = 'installed' | 'up_to_date' | 'failed';
 
 const STAGES: Record<string, string> = {
   downloading: 'Завантаження',
@@ -25,16 +25,6 @@ const SUCCESS_RE = new RegExp(`Success! App '${RUST_APP_ID}' (fully installed|al
 /** "[2026-12-10 01:44:13] " at the start of each console_log.txt line. */
 const LOG_TIMESTAMP_RE = /^\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\]\s*/;
 
-function run(command: string, args: string[]): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { windowsHide: true, stdio: 'ignore' });
-    child.once('error', reject);
-    child.once('close', (code) =>
-      code === 0 ? resolve() : reject(new Error(`${path.basename(command)} завершився з кодом ${code}`)),
-    );
-  });
-}
-
 /** SteamCMD: downloads itself on first use, then installs and updates Rust Dedicated Server. */
 @Injectable()
 export class SteamCmdService {
@@ -49,25 +39,22 @@ export class SteamCmdService {
 
     const zip = path.join(paths.steamcmd, 'steamcmd.zip');
     await writeFile(zip, Buffer.from(await res.arrayBuffer()));
-    await run(TAR, ['-xf', zip, '-C', paths.steamcmd]);
+    await extractZip(zip, paths.steamcmd);
     await rm(zip, { force: true });
 
     if (!existsSync(paths.steamcmdExe)) throw new Error('в архіві SteamCMD немає steamcmd.exe');
     log('SteamCMD готовий.');
   }
 
-  /**
-   * Installs or updates Rust Dedicated Server.
-   * Resolves true only when SteamCMD reports success.
-   */
+  /** Installs or updates Rust Dedicated Server. Success counts only when SteamCMD reports it. */
   async updateRust(
     onLine: (text: string) => void,
     onProgress: (stage: string, progress: number | null) => void,
-  ): Promise<boolean> {
+  ): Promise<UpdateResult> {
     await mkdir(paths.rust, { recursive: true });
     const args = ['+force_install_dir', paths.rust, '+login', 'anonymous', '+app_update', String(RUST_APP_ID), '+quit'];
 
-    let success = false;
+    let result: UpdateResult = 'failed';
     let lastLogged = '';
 
     const handleLine = (raw: string) => {
@@ -88,7 +75,8 @@ export class SteamCmdService {
         return;
       }
 
-      if (SUCCESS_RE.test(line)) success = true;
+      const success = SUCCESS_RE.exec(line);
+      if (success) result = success[1].toLowerCase() === 'fully installed' ? 'installed' : 'up_to_date';
       onLine(line);
     };
 
@@ -108,6 +96,6 @@ export class SteamCmdService {
     }
 
     if (code !== 0) onLine(`SteamCMD завершився з кодом ${code}`);
-    return success;
+    return result;
   }
 }

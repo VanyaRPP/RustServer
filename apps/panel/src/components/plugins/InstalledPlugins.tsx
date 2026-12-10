@@ -1,0 +1,108 @@
+'use client';
+
+import { useState } from 'react';
+import type { InstalledPlugin } from '@rust-panel/shared';
+import { del, errorMessage } from '@/lib/api';
+import { Button, Card } from '../ui';
+import { ConfigEditor } from './ConfigEditor';
+
+function LoadedBadge({ loaded }: { loaded: boolean | null }) {
+  if (loaded === null) return null;
+  return loaded ? (
+    <span className="rounded bg-emerald-950 px-1.5 py-0.5 text-xs text-emerald-300 ring-1 ring-emerald-900 ring-inset">
+      Працює
+    </span>
+  ) : (
+    <span
+      className="rounded bg-amber-950 px-1.5 py-0.5 text-xs text-amber-200 ring-1 ring-amber-900 ring-inset"
+      title="Oxide ще компілює плагін або не зміг його завантажити. Подробиці — у консолі."
+    >
+      Не завантажено
+    </span>
+  );
+}
+
+function PluginRow({
+  plugin,
+  serverRunning,
+  onChanged,
+}: {
+  plugin: InstalledPlugin;
+  serverRunning: boolean;
+  onChanged: () => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const remove = async () => {
+    if (!window.confirm(`Видалити плагін «${plugin.title}»? Його налаштування й дані залишаться.`)) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await del(`/api/plugins/${plugin.name}`);
+      onChanged();
+    } catch (err) {
+      setError(errorMessage(err));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <li className="py-3 first:pt-0 last:pb-0">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="flex flex-wrap items-center gap-2">
+            <span className="font-medium">{plugin.title}</span>
+            {plugin.version && <span className="text-sm text-zinc-400">v{plugin.version}</span>}
+            <LoadedBadge loaded={plugin.loaded} />
+          </p>
+          <p className="text-xs text-zinc-500">
+            {plugin.author ? `${plugin.author} · ` : ''}
+            {plugin.name}.cs
+          </p>
+          {plugin.description && <p className="mt-1 text-sm text-zinc-400">{plugin.description}</p>}
+        </div>
+        <div className="flex shrink-0 gap-2">
+          {plugin.hasConfig && (
+            <Button disabled={busy} onClick={() => setEditing((v) => !v)}>
+              {editing ? 'Сховати налаштування' : 'Налаштування'}
+            </Button>
+          )}
+          <Button variant="danger" disabled={busy} onClick={remove}>
+            Видалити
+          </Button>
+        </div>
+      </div>
+      {error && <p className="mt-2 text-sm text-red-300">{error}</p>}
+      {editing && <ConfigEditor name={plugin.name} serverRunning={serverRunning} onClose={() => setEditing(false)} />}
+    </li>
+  );
+}
+
+export function InstalledPlugins({
+  plugins,
+  serverRunning,
+  onChanged,
+}: {
+  plugins: InstalledPlugin[];
+  serverRunning: boolean;
+  onChanged: () => void;
+}) {
+  return (
+    <Card title={`Встановлені плагіни · ${plugins.length}`}>
+      {plugins.length === 0 ? (
+        <p className="text-sm text-zinc-400">Плагінів ще немає. Знайди їх у каталозі нижче.</p>
+      ) : (
+        <ul className="mt-1 divide-y divide-zinc-800">
+          {plugins.map((plugin) => (
+            <PluginRow key={plugin.name} plugin={plugin} serverRunning={serverRunning} onChanged={onChanged} />
+          ))}
+        </ul>
+      )}
+      {!serverRunning && plugins.length > 0 && (
+        <p className="mt-3 text-xs text-zinc-500">Чи працюють плагіни, видно лише коли сервер запущено.</p>
+      )}
+    </Card>
+  );
+}

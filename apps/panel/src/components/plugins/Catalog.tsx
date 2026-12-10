@@ -1,0 +1,173 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import type { CatalogPage, CatalogPlugin } from '@rust-panel/shared';
+import { errorMessage, get, post } from '@/lib/api';
+import { Button, Card } from '../ui';
+
+const SEARCH_DELAY_MS = 400;
+
+function useDebounced<T>(value: T, delayMs: number): T {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), delayMs);
+    return () => clearTimeout(timer);
+  }, [value, delayMs]);
+  return debounced;
+}
+
+function CatalogRow({
+  plugin,
+  installedVersion,
+  canInstall,
+  onInstalled,
+}: {
+  plugin: CatalogPlugin;
+  installedVersion: string | null | undefined;
+  canInstall: boolean;
+  onInstalled: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const installed = installedVersion !== undefined;
+  const upToDate = installed && installedVersion === plugin.version;
+
+  const install = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await post('/api/plugins/install', { slug: plugin.slug });
+      onInstalled();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const label = busy
+    ? 'Встановлюю…'
+    : upToDate
+      ? 'Встановлено'
+      : installed
+        ? `Оновити до v${plugin.version}`
+        : 'Встановити';
+
+  return (
+    <li className="flex gap-3 py-3 first:pt-0 last:pb-0">
+      {plugin.iconUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element -- remote icon in a static export
+        <img src={plugin.iconUrl} alt="" width={40} height={40} className="h-10 w-10 shrink-0 rounded-md bg-zinc-800 object-cover" />
+      ) : (
+        <span className="h-10 w-10 shrink-0 rounded-md bg-zinc-800" aria-hidden="true" />
+      )}
+      <div className="min-w-0 flex-1">
+        <p className="flex flex-wrap items-baseline gap-x-2">
+          <span className="font-medium">{plugin.title}</span>
+          <span className="text-sm text-zinc-400">v{plugin.version}</span>
+        </p>
+        <p className="text-xs text-zinc-500">
+          {plugin.author} · {plugin.downloads} завантажень ·{' '}
+          <a href={plugin.url} target="_blank" rel="noreferrer" className="text-zinc-400 underline hover:text-zinc-200">
+            сторінка на uMod
+          </a>
+        </p>
+        <p className="mt-1 line-clamp-2 text-sm text-zinc-400">{plugin.description}</p>
+        {error && <p className="mt-1 text-sm text-red-300">{error}</p>}
+      </div>
+      <div className="shrink-0">
+        <Button variant={installed ? 'secondary' : 'primary'} disabled={busy || upToDate || !canInstall} onClick={install}>
+          {label}
+        </Button>
+      </div>
+    </li>
+  );
+}
+
+export function Catalog({
+  installed,
+  oxideInstalled,
+  onInstalled,
+}: {
+  /** Installed plugin name → its version. */
+  installed: Map<string, string | null>;
+  oxideInstalled: boolean;
+  onInstalled: () => void;
+}) {
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [result, setResult] = useState<CatalogPage | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const search = useDebounced(query, SEARCH_DELAY_MS);
+
+  useEffect(() => setPage(1), [search]);
+
+  useEffect(() => {
+    let alive = true;
+    setLoading(true);
+    setError(null);
+    const params = new URLSearchParams({ q: search, page: String(page) });
+    get<CatalogPage>(`/api/plugins/catalog?${params}`)
+      .then((data) => alive && setResult(data))
+      .catch((err) => alive && setError(errorMessage(err)))
+      .finally(() => alive && setLoading(false));
+    return () => {
+      alive = false;
+    };
+  }, [search, page]);
+
+  return (
+    <Card title="Каталог uMod">
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Пошук плагінів, наприклад: gather, kits, teleport"
+        aria-label="Пошук плагінів"
+        maxLength={100}
+        className="w-full rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm placeholder:text-zinc-500 focus:border-accent-500 focus:outline-none"
+      />
+      <p className="mt-2 text-xs text-zinc-500">
+        {oxideInstalled
+          ? 'Плагіни — це код, який виконується на твоєму сервері. Став ті, яким довіряєш.'
+          : 'Щоб ставити плагіни, спершу встанови Oxide.'}
+      </p>
+
+      {error && <p className="mt-3 text-sm text-red-300">{error}</p>}
+      {!result && loading && <p className="mt-3 text-sm text-zinc-400">Шукаю…</p>}
+      {result && (
+        <>
+          {result.items.length === 0 ? (
+            <p className="mt-3 text-sm text-zinc-400">Нічого не знайдено.</p>
+          ) : (
+            <ul className={`mt-4 divide-y divide-zinc-800 transition-opacity ${loading ? 'opacity-60' : ''}`}>
+              {result.items.map((plugin) => (
+                <CatalogRow
+                  key={plugin.slug}
+                  plugin={plugin}
+                  installedVersion={installed.has(plugin.name) ? installed.get(plugin.name) : undefined}
+                  canInstall={oxideInstalled}
+                  onInstalled={onInstalled}
+                />
+              ))}
+            </ul>
+          )}
+          {result.lastPage > 1 && (
+            <div className="mt-4 flex items-center justify-between gap-2">
+              <Button disabled={loading || page <= 1} onClick={() => setPage((p) => p - 1)}>
+                Попередня
+              </Button>
+              <span className="text-sm text-zinc-400">
+                Сторінка {result.page} з {result.lastPage} · знайдено {result.total}
+              </span>
+              <Button disabled={loading || page >= result.lastPage} onClick={() => setPage((p) => p + 1)}>
+                Наступна
+              </Button>
+            </div>
+          )}
+        </>
+      )}
+    </Card>
+  );
+}

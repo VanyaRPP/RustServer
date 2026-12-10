@@ -9,13 +9,14 @@ import {
   type OnApplicationShutdown,
   type OnModuleInit,
 } from '@nestjs/common';
-import type { PanelStatus, ServerInfo, ServerState, TaskInfo } from '@rust-panel/shared';
+import type { PanelStatus, ServerInfo, ServerState, TaskInfo, TaskKind } from '@rust-panel/shared';
 import { PANEL_VERSION, paths } from '../config';
 import { ConsoleService } from '../console/console.service';
 import { LogDeduper } from '../lib/log-dedupe';
 import { LogTail } from '../lib/log-tail';
 import { isAlive, isRustProcess, killTree, lanAddresses } from '../lib/processes';
 import { RconClient } from '../lib/rcon-client';
+import { OxideService } from '../oxide/oxide.service';
 import { SettingsService, type ServerSettings } from '../settings/settings.service';
 import { SteamCmdService } from '../steamcmd/steamcmd.service';
 
@@ -95,6 +96,7 @@ export class ServerService implements OnModuleInit, OnApplicationShutdown {
     private readonly log: ConsoleService,
     private readonly settingsService: SettingsService,
     private readonly steamcmd: SteamCmdService,
+    private readonly oxide: OxideService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -148,10 +150,31 @@ export class ServerService implements OnModuleInit, OnApplicationShutdown {
       throw new ConflictException('Спершу зупини сервер.');
     }
     const kind = this.state === 'not_installed' ? 'install' : 'update';
-    this.state = kind === 'install' ? 'installing' : 'updating';
-    this.task = { kind, stage: 'Підготовка', progress: null };
-    this.log.statusChanged();
-    void this.runUpdate(kind);
+    this.beginTask(kind, kind === 'install' ? 'installing' : 'updating');
+    void this.runTask(() => this.updateRust(kind));
+  }
+
+  /** Installs (or reinstalls) Oxide over the server files. */
+  async installOxide(): Promise<void> {
+    if (this.state !== 'stopped') {
+      throw new ConflictException(
+        this.state === 'not_installed'
+          ? 'Спершу встанови сервер.'
+          : 'Зупини сервер, щоб встановити Oxide: він замінює файли, які сервер тримає відкритими.',
+      );
+    }
+    this.beginTask('oxide', 'updating');
+    void this.runTask(() => this.installOxideFiles());
+  }
+
+  isRunning(): boolean {
+    return this.state === 'running';
+  }
+
+  /** Runs a console command over RCON for other modules; null while the console is not connected. */
+  async runCommand(command: string, timeoutMs = 15_000): Promise<string | null> {
+    if (!this.rcon?.connected) return null;
+    return this.rcon.command(command, timeoutMs);
   }
 
   async start(): Promise<void> {
@@ -242,26 +265,16 @@ export class ServerService implements OnModuleInit, OnApplicationShutdown {
     }
   }
 
-  private async runUpdate(kind: TaskInfo['kind']): Promise<void> {
+  private beginTask(kind: TaskKind, state: ServerState): void {
+    this.state = state;
+    this.task = { kind, stage: 'Підготовка', progress: null };
+    this.log.statusChanged();
+  }
+
+  /** Runs a background task; whatever happens, the server ends up stopped (or not installed). */
+  private async runTask(work: () => Promise<void>): Promise<void> {
     try {
-      await this.steamcmd.ensureInstalled((text) => this.log.write('panel', text));
-      this.setTask('Підключення до Steam', null);
-      this.log.write(
-        'panel',
-        kind === 'install' ? 'Встановлюю сервер Rust через SteamCMD…' : 'Оновлюю сервер Rust через SteamCMD…',
-      );
-
-      const onLine = (text: string) => this.log.write('steamcmd', text);
-      const onProgress = (stage: string, progress: number | null) => this.setTask(stage, progress);
-      let ok = await this.steamcmd.updateRust(onLine, onProgress);
-      if (!ok) {
-        // The first run of SteamCMD updates itself and sometimes exits before the job.
-        this.log.write('panel', 'SteamCMD не підтвердив успіх — пробую ще раз…');
-        ok = await this.steamcmd.updateRust(onLine, onProgress);
-      }
-
-      if (ok) this.log.write('panel', kind === 'install' ? 'Сервер встановлено.' : 'Сервер оновлено.');
-      else this.log.write('panel', 'Не вдалося встановити сервер. Подробиці — у рядках SteamCMD вище.');
+      await work();
     } catch (err) {
       this.log.write('panel', `Помилка: ${errorText(err)}`);
     } finally {
@@ -269,6 +282,44 @@ export class ServerService implements OnModuleInit, OnApplicationShutdown {
       this.state = existsSync(paths.rustExe) ? 'stopped' : 'not_installed';
       this.log.statusChanged();
     }
+  }
+
+  private async updateRust(kind: 'install' | 'update'): Promise<void> {
+    await this.steamcmd.ensureInstalled((text) => this.log.write('panel', text));
+    this.setTask('Підключення до Steam', null);
+    this.log.write(
+      'panel',
+      kind === 'install' ? 'Встановлюю сервер Rust через SteamCMD…' : 'Оновлюю сервер Rust через SteamCMD…',
+    );
+
+    const onLine = (text: string) => this.log.write('steamcmd', text);
+    const onProgress = (stage: string, progress: number | null) => this.setTask(stage, progress);
+    let result = await this.steamcmd.updateRust(onLine, onProgress);
+    if (result === 'failed') {
+      // The first run of SteamCMD updates itself and sometimes exits before the job.
+      this.log.write('panel', 'SteamCMD не підтвердив успіх — пробую ще раз…');
+      result = await this.steamcmd.updateRust(onLine, onProgress);
+    }
+    if (result === 'failed') {
+      this.log.write('panel', 'Не вдалося встановити сервер. Подробиці — у рядках SteamCMD вище.');
+      return;
+    }
+    this.log.write('panel', kind === 'install' ? 'Сервер встановлено.' : 'Сервер оновлено.');
+
+    // New server files replace Oxide's patched ones, so put Oxide back.
+    if (result === 'installed' && (await this.oxide.isWanted())) {
+      this.task = { kind: 'oxide', stage: 'Підготовка', progress: null };
+      this.log.statusChanged();
+      this.log.write('panel', 'Оновлення Rust затерло Oxide — встановлюю його знову…');
+      await this.installOxideFiles();
+    }
+  }
+
+  private async installOxideFiles(): Promise<void> {
+    await this.oxide.install(
+      (text) => this.log.write('panel', text),
+      (stage) => this.setTask(stage, null),
+    );
   }
 
   private beginRun(pid: number, child: ChildProcess | null): void {

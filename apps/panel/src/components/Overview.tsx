@@ -110,7 +110,9 @@ function ServerCard({ status }: { status: PanelStatus }) {
         <Dot tone={label.tone} />
         {label.text}
       </p>
-      <p className="mt-1 text-sm text-zinc-400">{describe(server, now)}</p>
+      <p className="mt-1 text-sm text-zinc-400">
+        {task?.kind === 'oxide' ? 'Встановлюю Oxide. Подробиці — у консолі.' : describe(server, now)}
+      </p>
 
       {task && <Progress task={task} />}
       {server.state === 'running' && server.info && <Stats info={server.info} />}

@@ -21,8 +21,10 @@ export interface ServerInfo {
   entityCount: number;
 }
 
+export type TaskKind = 'install' | 'update' | 'oxide';
+
 export interface TaskInfo {
-  kind: 'install' | 'update';
+  kind: TaskKind;
   stage: string;
   /** 0–100, or null while SteamCMD has not reported progress yet. */
   progress: number | null;
@@ -56,6 +58,58 @@ export interface PanelStatus {
     port: number;
     addresses: ConnectAddress[];
   };
+}
+
+// --- Plugins (Oxide / uMod) ---
+
+export interface OxideStatus {
+  installed: boolean;
+  /** Release tag, such as "2.0.8024"; null if unknown. */
+  version: string | null;
+}
+
+export interface InstalledPlugin {
+  /** File name without .cs; also the plugin's class name. */
+  name: string;
+  title: string;
+  author: string | null;
+  version: string | null;
+  description: string | null;
+  hasConfig: boolean;
+  /** Loaded by Oxide right now; null when that cannot be checked (server not running). */
+  loaded: boolean | null;
+}
+
+export interface PluginsOverview {
+  oxide: OxideStatus;
+  serverRunning: boolean;
+  plugins: InstalledPlugin[];
+}
+
+/** A plugin in the uMod catalog. */
+export interface CatalogPlugin {
+  slug: string;
+  name: string;
+  title: string;
+  description: string;
+  author: string;
+  version: string;
+  downloads: string;
+  url: string;
+  iconUrl: string | null;
+}
+
+export interface CatalogPage {
+  items: CatalogPlugin[];
+  page: number;
+  lastPage: number;
+  total: number;
+}
+
+export interface PluginConfig {
+  name: string;
+  exists: boolean;
+  content: string;
 }
 
 export type ConsoleSource = 'server' | 'panel' | 'steamcmd' | 'command' | 'reply';

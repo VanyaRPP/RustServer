@@ -18,7 +18,8 @@ async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter, { logger: ['error', 'warn'] });
 
   app.setGlobalPrefix('api');
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }));
+  // transform: turns query strings into the DTO's types (page=2 → number).
+  app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
   // Lets ServerService let go of the Rust server cleanly on Ctrl+C (the server keeps running).
   app.enableShutdownHooks();
 
