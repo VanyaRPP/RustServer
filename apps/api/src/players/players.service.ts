@@ -260,6 +260,11 @@ export class PlayersService implements OnModuleInit, OnApplicationShutdown {
     );
   }
 
+  /** The name the panel has seen the player use, if any. */
+  knownName(steamId: string): string | null {
+    return this.online?.find((p) => p.steamId === steamId)?.name ?? this.history.get(steamId)?.name ?? null;
+  }
+
   private nameOf(steamId: string): string {
     return (
       this.online?.find((p) => p.steamId === steamId)?.name ?? this.history.get(steamId)?.name ?? 'Unknown player'

@@ -1,5 +1,9 @@
+import { existsSync } from 'node:fs';
+import { statfs } from 'node:fs/promises';
+import path from 'node:path';
 import { Body, Controller, Get, Put } from '@nestjs/common';
-import type { EditableSettings, SaveSettingsResult, SettingsOverview } from '@rust-panel/shared';
+import type { DataFolderInfo, EditableSettings, SaveSettingsResult, SettingsOverview } from '@rust-panel/shared';
+import { RUNTIME_DIR } from '../config';
 import { ConsoleService } from '../console/console.service';
 import { badRequest, msg } from '../messages';
 import { PanelConfigService } from '../settings/panel-config.service';
@@ -11,6 +15,18 @@ import { ServerService } from './server.service';
 function editable(s: EditableSettings): EditableSettings {
   const { hostname, description, maxPlayers, worldSize, seed, port, rconPort } = s;
   return { hostname, description, maxPlayers, worldSize, seed, port, rconPort };
+}
+
+/** The data folder and the free space on its drive (asked of the nearest folder that exists). */
+async function dataFolder(): Promise<DataFolderInfo> {
+  let existing = RUNTIME_DIR;
+  while (!existsSync(existing) && path.dirname(existing) !== existing) existing = path.dirname(existing);
+  try {
+    const stats = await statfs(existing);
+    return { path: RUNTIME_DIR, freeBytes: stats.bavail * stats.bsize };
+  } catch {
+    return { path: RUNTIME_DIR, freeBytes: null };
+  }
 }
 
 @Controller('settings')
@@ -27,6 +43,7 @@ export class SettingsController {
     return {
       server: editable(await this.settings.load()),
       rustMapsKeySet: (await this.panelConfig.rustMapsKey()) !== null,
+      dataFolder: await dataFolder(),
     };
   }
 

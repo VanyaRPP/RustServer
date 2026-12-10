@@ -6,6 +6,7 @@ import { get, post, put } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { usePanel } from '@/lib/panel';
 import { Button, Card } from '../ui';
+import { DataFolderCard } from './DataFolderCard';
 import { MapPreviewCard } from './MapPreviewCard';
 import { RustMapsKeySection } from './RustMapsKey';
 
@@ -247,6 +248,8 @@ export function Settings() {
           {result?.restartRequired && running && <Button onClick={restart}>{t('settings.form.restartNow')}</Button>}
         </div>
         {error && <p className="text-sm text-red-300">{error}</p>}
+
+        <DataFolderCard info={overview.dataFolder} />
       </div>
 
       <div className="lg:sticky lg:top-6">

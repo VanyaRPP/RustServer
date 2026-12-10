@@ -4,6 +4,7 @@
   "nav.settings": "Settings",
   "nav.plugins": "Plugins",
   "nav.players": "Players",
+  "nav.permissions": "Permissions",
   "nav.transfer": "Export / Import",
 
   "shell.serverState": "Server: {state}",

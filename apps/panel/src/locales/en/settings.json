@@ -72,5 +72,26 @@
   "settings.rustMapsKey.confirmRemove": "Remove the RustMaps key from the panel?",
   "settings.rustMapsKey.keySet": "Key added.",
   "settings.rustMapsKey.monthly": "Maps generated this month: {current} of {allowed}",
-  "settings.rustMapsKey.removeKey": "Remove key"
+  "settings.rustMapsKey.removeKey": "Remove key",
+
+  "settings.dataFolder.title": "Data folder",
+  "settings.dataFolder.free": "Free on this drive: {size}",
+  "settings.dataFolder.gb": "{size} GB",
+  "settings.dataFolder.mb": "{size} MB",
+  "settings.dataFolder.contents": "Everything is here: SteamCMD, the Rust server (about 7 GB) with its world, plugins and settings, and the panel's backups and exports.",
+  "settings.dataFolder.change": "Change folder…",
+  "settings.dataFolder.stopFirst": "Stop the server to change the folder.",
+  "settings.dataFolder.webHint": "To keep it elsewhere, start the panel with the PANEL_RUNTIME_DIR environment variable set to that folder. In the Windows app you can choose the folder right here.",
+  "settings.dataFolder.fixed.env": "The PANEL_RUNTIME_DIR environment variable sets this folder.",
+  "settings.dataFolder.fixed.external": "This window shows a panel started separately (for example with npm start); its folder is set where it was started.",
+  "settings.dataFolder.moving": "Moving the files: {done} of {total}…",
+  "settings.dataFolder.restarting": "Restarting with the new folder…",
+  "settings.dataFolder.error.env": "The PANEL_RUNTIME_DIR environment variable sets the folder.",
+  "settings.dataFolder.error.external": "This window shows a panel started separately; change its folder where it was started.",
+  "settings.dataFolder.error.server_busy": "Stop the server and wait for any install, update or update check to finish.",
+  "settings.dataFolder.error.same": "That is the current folder.",
+  "settings.dataFolder.error.nested": "Choose a folder that is neither inside the current one nor contains it.",
+  "settings.dataFolder.error.not_writable": "The panel cannot write to that folder.",
+  "settings.dataFolder.error.move_failed": "Moving failed; the data stayed in the current folder.",
+  "settings.dataFolder.error.save_failed": "Could not save the choice next to the program."
 }

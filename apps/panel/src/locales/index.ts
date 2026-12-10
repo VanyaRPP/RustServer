@@ -7,6 +7,7 @@
 import enCommon from './en/common.json';
 import enConsole from './en/console.json';
 import enOverview from './en/overview.json';
+import enPermissions from './en/permissions.json';
 import enPlayers from './en/players.json';
 import enPlugins from './en/plugins.json';
 import enRecommended from './en/recommended.json';
@@ -17,6 +18,7 @@ import enUpdates from './en/updates.json';
 import ruCommon from './ru/common.json';
 import ruConsole from './ru/console.json';
 import ruOverview from './ru/overview.json';
+import ruPermissions from './ru/permissions.json';
 import ruPlayers from './ru/players.json';
 import ruPlugins from './ru/plugins.json';
 import ruRecommended from './ru/recommended.json';
@@ -27,6 +29,7 @@ import ruUpdates from './ru/updates.json';
 import ukCommon from './uk/common.json';
 import ukConsole from './uk/console.json';
 import ukOverview from './uk/overview.json';
+import ukPermissions from './uk/permissions.json';
 import ukPlayers from './uk/players.json';
 import ukPlugins from './uk/plugins.json';
 import ukRecommended from './uk/recommended.json';
@@ -44,6 +47,7 @@ const en = {
   ...enRecommended,
   ...enTools,
   ...enPlayers,
+  ...enPermissions,
   ...enTransfer,
   ...enUpdates,
 };
@@ -63,6 +67,7 @@ const uk: Record<UiKey, string> = {
   ...ukRecommended,
   ...ukTools,
   ...ukPlayers,
+  ...ukPermissions,
   ...ukTransfer,
   ...ukUpdates,
 };
@@ -76,6 +81,7 @@ const ru: Record<UiKey, string> = {
   ...ruRecommended,
   ...ruTools,
   ...ruPlayers,
+  ...ruPermissions,
   ...ruTransfer,
   ...ruUpdates,
 };

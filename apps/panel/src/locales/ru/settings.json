@@ -72,5 +72,26 @@
   "settings.rustMapsKey.confirmRemove": "Удалить ключ RustMaps из панели?",
   "settings.rustMapsKey.keySet": "Ключ добавлен.",
   "settings.rustMapsKey.monthly": "Сгенерировано карт за месяц: {current} из {allowed}",
-  "settings.rustMapsKey.removeKey": "Удалить ключ"
+  "settings.rustMapsKey.removeKey": "Удалить ключ",
+
+  "settings.dataFolder.title": "Папка с данными",
+  "settings.dataFolder.free": "Свободно на этом диске: {size}",
+  "settings.dataFolder.gb": "{size} ГБ",
+  "settings.dataFolder.mb": "{size} МБ",
+  "settings.dataFolder.contents": "Здесь всё: SteamCMD, сервер Rust (около 7 ГБ) с миром, плагинами и настройками, а также резервные копии и экспорты панели.",
+  "settings.dataFolder.change": "Изменить папку…",
+  "settings.dataFolder.stopFirst": "Останови сервер, чтобы изменить папку.",
+  "settings.dataFolder.webHint": "Чтобы держать её в другом месте, запусти панель с переменной окружения PANEL_RUNTIME_DIR, указывающей на ту папку. В программе для Windows папку можно выбрать прямо здесь.",
+  "settings.dataFolder.fixed.env": "Эту папку задаёт переменная окружения PANEL_RUNTIME_DIR.",
+  "settings.dataFolder.fixed.external": "Это окно показывает панель, запущенную отдельно (например, через npm start); её папка задаётся там, где её запустили.",
+  "settings.dataFolder.moving": "Переношу файлы: {done} из {total}…",
+  "settings.dataFolder.restarting": "Перезапускаюсь с новой папкой…",
+  "settings.dataFolder.error.env": "Папку задаёт переменная окружения PANEL_RUNTIME_DIR.",
+  "settings.dataFolder.error.external": "Это окно показывает панель, запущенную отдельно; измени её папку там, где её запустили.",
+  "settings.dataFolder.error.server_busy": "Останови сервер и дождись, пока закончится установка, обновление или проверка обновлений.",
+  "settings.dataFolder.error.same": "Это и есть текущая папка.",
+  "settings.dataFolder.error.nested": "Выбери папку, которая не лежит внутри текущей и не содержит её.",
+  "settings.dataFolder.error.not_writable": "Панель не может писать в ту папку.",
+  "settings.dataFolder.error.move_failed": "Перенести не удалось; данные остались в текущей папке.",
+  "settings.dataFolder.error.save_failed": "Не удалось сохранить выбор рядом с программой."
 }

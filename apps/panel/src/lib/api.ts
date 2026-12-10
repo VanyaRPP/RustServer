@@ -53,4 +53,6 @@ export async function errorFrom(status: number, readBody: () => unknown): Promis
 export const get = <T>(path: string) => request<T>('GET', path);
 export const post = <T = void>(path: string, body?: unknown) => request<T>('POST', path, body);
 export const put = <T = void>(path: string, body: unknown) => request<T>('PUT', path, body);
-export const del = (path: string) => request<unknown>('DELETE', path).then(() => undefined);
+export const patch = <T = void>(path: string, body: unknown) => request<T>('PATCH', path, body);
+/** The answer's body is returned too, for the calls that send one back. */
+export const del = <T = void>(path: string) => request<T>('DELETE', path);

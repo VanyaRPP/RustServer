@@ -144,6 +144,27 @@
   "maps.keySaved": "Ключ RustMaps сохранён.",
   "maps.keyRemoved": "Ключ RustMaps удалён.",
 
+  "perms.bridgeInstalled": "Установлен плагин-помощник панели {file}: через него страница «Права» читает и меняет права.",
+  "perms.serverOff": "Запусти сервер: права живут в запущенном сервере.",
+  "perms.loading": "Плагин-помощник панели ещё загружается. Попробуй через несколько секунд.",
+  "perms.bridgeError": "Плагин-помощник панели ответил ошибкой: {error}",
+  "perms.unknownPermission": "Права {permission} нет. Возможно, его плагин не загружен.",
+  "perms.unknownGroup": "Группы {group} нет.",
+  "perms.groupExists": "Группа {group} уже есть.",
+  "perms.groupName": "Название группы — 1–32 строчные латинские буквы, цифры, «_» или «-».",
+  "perms.builtinGroup": "Группа {group} — часть Oxide, её нельзя удалить.",
+  "perms.defaultGroup": "В группе default все игроки: Oxide возвращает их туда, когда они заходят.",
+  "perms.parentLoop": "Группа не может наследовать от себя или от группы, которая наследует от неё.",
+  "perms.grantedGroup": "Группа {group}: выдано {list}.",
+  "perms.revokedGroup": "Группа {group}: забрано {list}.",
+  "perms.grantedUser": "{player}: выдано {list}.",
+  "perms.revokedUser": "{player}: забрано {list}.",
+  "perms.groupCreated": "Создана группа {group}.",
+  "perms.groupRemoved": "Удалена группа {group}.",
+  "perms.groupUpdated": "Изменена группа {group}.",
+  "perms.memberAdded": "{player} — добавлен в группу {group}.",
+  "perms.memberRemoved": "{player} — убран из группы {group}.",
+
   "settings.samePorts": "Порт игры и порт RCON должны различаться.",
   "settings.savedRestart": "Настройки сохранены. Применятся после перезапуска сервера.",
   "settings.savedNextStart": "Настройки сохранены. Применятся при следующем запуске.",
@@ -169,5 +190,7 @@
   "validation.hoursInt": "Длительность — целое число часов.",
   "validation.hoursMin": "Длительность — от 1 часа.",
   "validation.hoursMax": "Длительность — до 10 лет.",
-  "validation.role": "Роль: owner, moderator или player."
+  "validation.role": "Роль: owner, moderator или player.",
+  "validation.groupTitleLong": "Название группы для показа — до 64 символов.",
+  "validation.permTarget": "Права выдаются группе или игроку."
 }

@@ -144,6 +144,27 @@
   "maps.keySaved": "The RustMaps key is saved.",
   "maps.keyRemoved": "The RustMaps key is removed.",
 
+  "perms.bridgeInstalled": "Installed the panel's helper plugin {file}: the Permissions page reads and changes permissions through it.",
+  "perms.serverOff": "Start the server: permissions live in the running server.",
+  "perms.loading": "The panel's helper plugin is still loading. Try again in a few seconds.",
+  "perms.bridgeError": "The panel's helper plugin answered with an error: {error}",
+  "perms.unknownPermission": "There is no permission {permission}. Its plugin may not be loaded.",
+  "perms.unknownGroup": "There is no group {group}.",
+  "perms.groupExists": "There is already a group named {group}.",
+  "perms.groupName": "A group name is 1–32 lowercase letters, digits, \"_\" or \"-\".",
+  "perms.builtinGroup": "The {group} group is part of Oxide and cannot be removed.",
+  "perms.defaultGroup": "Every player is in the default group: Oxide puts them back in it when they join.",
+  "perms.parentLoop": "A group cannot inherit from itself or from a group that inherits from it.",
+  "perms.grantedGroup": "Group {group}: granted {list}.",
+  "perms.revokedGroup": "Group {group}: revoked {list}.",
+  "perms.grantedUser": "{player}: granted {list}.",
+  "perms.revokedUser": "{player}: revoked {list}.",
+  "perms.groupCreated": "Created the group {group}.",
+  "perms.groupRemoved": "Removed the group {group}.",
+  "perms.groupUpdated": "Changed the group {group}.",
+  "perms.memberAdded": "{player} added to the group {group}.",
+  "perms.memberRemoved": "{player} removed from the group {group}.",
+
   "settings.samePorts": "The game port and the RCON port must differ.",
   "settings.savedRestart": "Settings saved. They apply after the server restarts.",
   "settings.savedNextStart": "Settings saved. They apply the next time the server starts.",
@@ -169,5 +190,7 @@
   "validation.hoursInt": "The duration is a whole number of hours.",
   "validation.hoursMin": "The duration starts at 1 hour.",
   "validation.hoursMax": "The duration can be up to 10 years.",
-  "validation.role": "The role is owner, moderator or player."
+  "validation.role": "The role is owner, moderator or player.",
+  "validation.groupTitleLong": "A group title can be up to 64 characters.",
+  "validation.permTarget": "Permissions go to a group or a user."
 }

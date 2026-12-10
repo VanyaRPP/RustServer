@@ -19,3 +19,6 @@ runtime/
 apps/desktop/dist/
 apps/desktop/release/
 /RustPanel.exe
+
+# The desktop app remembers a chosen data folder next to itself (npm run desktop: in the repository)
+/RustPanel.json

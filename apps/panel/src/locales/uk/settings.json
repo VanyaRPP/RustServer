@@ -72,5 +72,26 @@
   "settings.rustMapsKey.confirmRemove": "Видалити ключ RustMaps з панелі?",
   "settings.rustMapsKey.keySet": "Ключ додано.",
   "settings.rustMapsKey.monthly": "Згенеровано карт за місяць: {current} з {allowed}",
-  "settings.rustMapsKey.removeKey": "Видалити ключ"
+  "settings.rustMapsKey.removeKey": "Видалити ключ",
+
+  "settings.dataFolder.title": "Папка з даними",
+  "settings.dataFolder.free": "Вільно на цьому диску: {size}",
+  "settings.dataFolder.gb": "{size} ГБ",
+  "settings.dataFolder.mb": "{size} МБ",
+  "settings.dataFolder.contents": "Тут усе: SteamCMD, сервер Rust (близько 7 ГБ) зі світом, плагінами й налаштуваннями, а також резервні копії та експорти панелі.",
+  "settings.dataFolder.change": "Змінити папку…",
+  "settings.dataFolder.stopFirst": "Зупини сервер, щоб змінити папку.",
+  "settings.dataFolder.webHint": "Щоб тримати її деінде, запусти панель зі змінною середовища PANEL_RUNTIME_DIR, що вказує на ту папку. У програмі для Windows папку можна вибрати прямо тут.",
+  "settings.dataFolder.fixed.env": "Цю папку задає змінна середовища PANEL_RUNTIME_DIR.",
+  "settings.dataFolder.fixed.external": "Це вікно показує панель, запущену окремо (наприклад, через npm start); її папка задається там, де її запущено.",
+  "settings.dataFolder.moving": "Переношу файли: {done} з {total}…",
+  "settings.dataFolder.restarting": "Перезапускаюся з новою папкою…",
+  "settings.dataFolder.error.env": "Папку задає змінна середовища PANEL_RUNTIME_DIR.",
+  "settings.dataFolder.error.external": "Це вікно показує панель, запущену окремо; зміни її папку там, де її запущено.",
+  "settings.dataFolder.error.server_busy": "Зупини сервер і дочекайся, поки закінчиться встановлення, оновлення чи перевірка оновлень.",
+  "settings.dataFolder.error.same": "Це і є поточна папка.",
+  "settings.dataFolder.error.nested": "Вибери папку, яка не лежить усередині поточної і не містить її.",
+  "settings.dataFolder.error.not_writable": "Панель не може писати в ту папку.",
+  "settings.dataFolder.error.move_failed": "Перенести не вдалося; дані лишилися в поточній папці.",
+  "settings.dataFolder.error.save_failed": "Не вдалося зберегти вибір поруч із програмою."
 }

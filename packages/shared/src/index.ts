@@ -98,6 +98,7 @@ export interface EditableSettings {
 export interface SettingsOverview {
   server: EditableSettings;
   rustMapsKeySet: boolean;
+  dataFolder: DataFolderInfo;
 }
 
 export interface SaveSettingsResult {
@@ -356,4 +357,98 @@ export interface ConsoleLine {
   /** Set on the panel's own lines, so they can be shown in the viewer's language. */
   code?: string;
   params?: Record<string, string | number>;
+}
+
+// --- Permissions (Oxide groups and permissions) ---
+
+export interface PermissionDef {
+  /** Such as "nteleportation.home". */
+  name: string;
+  /** Title of the plugin that registered it; null when no loaded plugin matches its prefix. */
+  plugin: string | null;
+}
+
+export interface PermissionGroup {
+  name: string;
+  title: string;
+  rank: number;
+  /** The group it inherits permissions from. */
+  parent: string | null;
+  /** Granted to this group itself, without what it inherits. */
+  permissions: string[];
+  /** Steam IDs. Oxide puts every player in "default". */
+  members: string[];
+}
+
+export interface PermissionUser {
+  steamId: string;
+  name: string;
+  groups: string[];
+  /** Granted to the player directly, without what their groups give. */
+  permissions: string[];
+}
+
+export type PermissionsUnavailable =
+  /** Oxide is not installed. */
+  | 'no_oxide'
+  /** Permissions exist only in a running server. */
+  | 'not_running'
+  /** The server runs, but its console is not connected yet. */
+  | 'console'
+  /** The panel's helper plugin is not loaded yet (Oxide compiles it after it is written). */
+  | 'loading';
+
+export type PermissionsOverview =
+  | { status: 'unavailable'; reason: PermissionsUnavailable }
+  | { status: 'ready'; permissions: PermissionDef[]; groups: PermissionGroup[]; users: PermissionUser[] };
+
+export type PermissionTarget = 'group' | 'user';
+
+// --- Data folder ---
+
+export interface DataFolderInfo {
+  /** Where SteamCMD, the Rust server and the panel's data live. */
+  path: string;
+  /** Free space on its drive; null when unknown. */
+  freeBytes: number | null;
+}
+
+// --- The Windows app's bridge (apps/desktop/src/preload.ts → window.rustPanelDesktop) ---
+
+/** The folder itself comes from the API (SettingsOverview.dataFolder): this says whether the app may move it. */
+export interface DesktopDataFolder {
+  /** False when PANEL_RUNTIME_DIR sets the folder, or the window shows a panel started separately. */
+  changeable: boolean;
+  reason: 'env' | 'external' | null;
+}
+
+export type DataFolderError =
+  | 'env'
+  | 'external'
+  /** The server runs, installs or updates, or an update check is running. */
+  | 'server_busy'
+  | 'same'
+  /** One folder inside the other. */
+  | 'nested'
+  | 'not_writable'
+  | 'move_failed'
+  | 'save_failed';
+
+export type DataFolderResult =
+  | { status: 'cancelled' }
+  /** The app closes and starts again with the new folder. */
+  | { status: 'restarting' }
+  | { status: 'error'; error: DataFolderError; detail?: string };
+
+export interface DataFolderProgress {
+  done: number;
+  total: number;
+}
+
+export interface DesktopBridge {
+  dataFolder(): Promise<DesktopDataFolder>;
+  /** Asks for a folder and, if needed, moves the data there. `lang` is the panel's language, for the dialogs. */
+  changeDataFolder(lang: string): Promise<DataFolderResult>;
+  /** Bytes copied while moving between drives; returns a function that stops listening. */
+  onDataFolderProgress(listener: (progress: DataFolderProgress) => void): () => void;
 }

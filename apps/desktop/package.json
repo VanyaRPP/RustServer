@@ -47,6 +47,7 @@
     }
   },
   "devDependencies": {
+    "@rust-panel/shared": "*",
     "@types/node": "^26.6.11",
     "electron": "^45.7.0",
     "electron-builder": "^26.18.0",

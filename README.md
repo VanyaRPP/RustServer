@@ -20,7 +20,7 @@ Get `RustPanel.exe` from the [latest release](https://github.com/VanyaRPP/RustSe
 It is portable: no installer, about 110 MB.
 
 1. Put the exe in a folder on a disk with about 7 GB free. The server and all data go into
-   `RustPanel-data` next to it.
+   `RustPanel-data` next to it; you can choose another folder later (Settings → Data folder).
 2. Run it and press **Install the server** on the Overview page.
 3. Press **Start**, then join from the game with the command the panel shows.
 
@@ -98,6 +98,19 @@ The exe is not signed, so Windows may show "Windows protected your PC": choose *
 
   Tools for other plugins go in `apps/api/src/plugins/plugin-tools.ts` and
   `apps/panel/src/components/plugins/pluginExtras.tsx`.
+- **Permissions (Oxide groups and permissions):**
+  - groups: create one, give it a title, let it inherit from another, delete it (Oxide's own
+    `default` and `admin` stay); add and remove players;
+  - every permission the loaded plugins have registered, by plugin, with a checkbox for a group
+    or a player; what comes from a group or a parent group is shown as such;
+  - the view from a permission: which groups and which players have it, and everyone who ends
+    up with it;
+  - the view from a player: their groups, their own permissions and those their groups give.
+
+  Oxide knows permissions only while the server runs, so the page works with a running server.
+  The panel reads and changes them through its own small plugin, `oxide/plugins/RustPanel.cs`,
+  which it writes there itself, keeps out of the plugin list and lets answer only the server
+  console: Oxide's own `oxide.show` would print every answer into the server log.
 - **Export / Import:** pack the server's settings, plugins with their configs and data, and
   optionally the world and the admin and ban lists, into one archive, and import such an archive
   on another computer.
@@ -132,10 +145,16 @@ The exe is an Electron window over the same API and panel:
 
 - if a panel already answers on port 3000 (for example one started with `npm start`), the exe
   just opens a window on it;
-- otherwise it starts the API inside itself. It takes the data (SteamCMD, the Rust server,
-  settings) from a `runtime` folder next to the exe if there is one (an exe dropped into a
-  checkout of this repository works with the same server), and otherwise keeps it in
-  `RustPanel-data` next to the exe;
+- otherwise it starts the API inside itself. The data (SteamCMD, the Rust server, settings) is
+  in `RustPanel-data` next to the exe, or in a `runtime` folder next to it if there is one (an
+  exe dropped into a checkout of this repository works with the same server);
+- **Settings → Data folder → Change folder…** puts the data anywhere else, for example on a
+  bigger drive. With the server stopped, choose a folder: the app offers to move the data there
+  (on the same drive a rename, between drives a copy with progress, checked before the old
+  folder is removed) or to start empty there, then restarts. A folder that already has a Rust
+  Panel server is simply used. The choice is kept in `RustPanel.json` next to the exe; if that
+  drive is missing at start, the app offers the default folder. `PANEL_RUNTIME_DIR` still wins
+  over all of this. The tray's **Change the data folder…** opens the same card;
 - closing the window hides the panel to the tray (it keeps watching the server); **Exit** in the
   tray menu stops the panel. The Rust server keeps running in both cases;
 - links to Looty, RustMaps, uMod and Steam open in your usual browser.
@@ -275,6 +294,7 @@ API modules (`apps/api/src`):
 | `settings/` | `runtime/settings.json` (the server) and `runtime/panel.json` (the RustMaps key) |
 | `maps/` | Map previews through RustMaps |
 | `players/` | Online players, history, kick, mute, bans, roles |
+| `permissions/` | Oxide groups and permissions, through the helper plugin `RustPanel.cs` |
 | `updates/` | Checking for Rust, Oxide and plugin updates; "Update all" |
 | `transfer/` | Exporting the server to an archive for a friend, and importing one |
 | `steamcmd/` | Downloading SteamCMD, installing and updating the server |

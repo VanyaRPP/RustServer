@@ -16,6 +16,7 @@ import { paths } from '../config';
 import { ConsoleService } from '../console/console.service';
 import { badGateway, badRequest, conflict, msg, notFound } from '../messages';
 import { OxideService } from '../oxide/oxide.service';
+import { BRIDGE_NAME } from '../permissions/bridge-plugin';
 import { ServerService } from '../server/server.service';
 import { PLUGIN_TOOLS } from './plugin-tools';
 import { downloadPlugin, searchCatalog } from './umod';
@@ -67,6 +68,11 @@ export class PluginsService {
     private readonly server: ServerService,
   ) {
     this.log.events.on('line', (line: ConsoleLine) => this.trackLoaded(line));
+  }
+
+  /** Oxide has loaded the plugin with this title in the current server run. */
+  isLoaded(title: string): boolean {
+    return this.loadedTitles.has(title);
   }
 
   async overview(): Promise<PluginsOverview> {
@@ -250,7 +256,8 @@ export class PluginsService {
     const plugins: Omit<InstalledPlugin, 'loaded'>[] = [];
     for (const file of files.filter((f) => f.endsWith('.cs')).sort()) {
       const name = file.slice(0, -3);
-      if (!NAME_RE.test(name)) continue;
+      // The panel's own helper (permissions/bridge-plugin.ts) is not the user's plugin.
+      if (!NAME_RE.test(name) || name === BRIDGE_NAME) continue;
       const source = await readFile(path.join(paths.oxidePlugins, file), 'utf8').catch(() => '');
       const info = INFO_RE.exec(source);
       plugins.push({

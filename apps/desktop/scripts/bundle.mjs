@@ -41,6 +41,18 @@ await build({
   logLevel: 'warning',
 });
 
+// The window's preload script (sandboxed: only `electron` itself can be required there).
+await build({
+  entryPoints: [path.join(desktop, 'src', 'preload.ts')],
+  outfile: path.join(desktop, 'dist', 'preload.js'),
+  bundle: true,
+  platform: 'node',
+  format: 'cjs',
+  target: 'node24',
+  external: ['electron'],
+  logLevel: 'warning',
+});
+
 await build({
   entryPoints: [path.join(desktop, 'src', 'main.ts')],
   outfile: path.join(desktop, 'dist', 'main.js'),
@@ -52,4 +64,4 @@ await build({
   logLevel: 'warning',
 });
 
-console.log('Bundled dist/api.cjs and dist/main.js');
+console.log('Bundled dist/api.cjs, dist/preload.js and dist/main.js');

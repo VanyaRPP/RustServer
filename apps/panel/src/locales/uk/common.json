@@ -4,6 +4,7 @@
   "nav.settings": "Налаштування",
   "nav.plugins": "Плагіни",
   "nav.players": "Гравці",
+  "nav.permissions": "Права",
   "nav.transfer": "Експорт / Імпорт",
 
   "shell.serverState": "Сервер: {state}",
