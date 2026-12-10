@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { PanelStatus, ServerInfo, TaskInfo } from '@rust-panel/shared';
+import type { CurrentMap, PanelStatus, ServerInfo, TaskInfo } from '@rust-panel/shared';
 import { post } from '@/lib/api';
 import { usePanel } from '@/lib/panel';
 import { Button, Card, Dot, formatDuration, STATE_LABEL } from './ui';
@@ -172,6 +172,24 @@ function CopyButton({ text }: { text: string }) {
   );
 }
 
+/** The world from the server's latest start, as Rust rendered it for Facepunch. */
+function MapCard({ map }: { map: CurrentMap }) {
+  return (
+    <Card title="Карта">
+      <a href={map.imageUrl} target="_blank" rel="noreferrer" title="Відкрити зображення повністю">
+        {/* eslint-disable-next-line @next/next/no-img-element -- remote image in a static export */}
+        <img src={map.imageUrl} alt="Карта сервера" className="aspect-square w-full rounded-md bg-zinc-950 object-cover" />
+      </a>
+      <p className="mt-2 text-sm text-zinc-400">
+        Розмір {map.size} · сід {map.seed}
+      </p>
+      <p className="text-xs text-zinc-500">
+        З останнього запуску, {new Date(map.capturedAt).toLocaleString('uk-UA')}. Нову карту видно після запуску.
+      </p>
+    </Card>
+  );
+}
+
 function ConnectCard({ connect }: { connect: PanelStatus['connect'] }) {
   return (
     <Card title="Як підключитися">
@@ -206,6 +224,7 @@ export function Overview() {
   return (
     <div className="grid max-w-4xl gap-4 sm:grid-cols-2">
       <ServerCard status={status} />
+      {status.server.map && <MapCard map={status.server.map} />}
       <ConnectCard connect={status.connect} />
       <Card title="Панель">
         <p className="flex items-center gap-2 text-lg font-medium">

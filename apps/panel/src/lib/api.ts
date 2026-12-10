@@ -27,8 +27,8 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 }
 
 export const get = <T>(path: string) => request<T>('GET', path);
-export const post = (path: string, body?: unknown) => request<unknown>('POST', path, body).then(() => undefined);
-export const put = (path: string, body: unknown) => request<unknown>('PUT', path, body).then(() => undefined);
+export const post = <T = void>(path: string, body?: unknown) => request<T>('POST', path, body);
+export const put = <T = void>(path: string, body: unknown) => request<T>('PUT', path, body);
 export const del = (path: string) => request<unknown>('DELETE', path).then(() => undefined);
 
 export const errorMessage = (err: unknown) => (err instanceof Error ? err.message : String(err));

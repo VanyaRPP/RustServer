@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { Placeholder } from '@/components/Placeholder';
+import { Settings } from '@/components/settings/Settings';
 
 export const metadata: Metadata = { title: 'Налаштування' };
 
 export default function SettingsPage() {
-  return <Placeholder description="Назва сервера, карта, seed, кількість гравців." />;
+  return <Settings />;
 }

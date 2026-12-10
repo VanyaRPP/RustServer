@@ -5,10 +5,11 @@ import { SteamCmdModule } from '../steamcmd/steamcmd.module';
 import { EventsController } from './events.controller';
 import { ServerController } from './server.controller';
 import { ServerService } from './server.service';
+import { SettingsController } from './settings.controller';
 
 @Module({
   imports: [SettingsModule, SteamCmdModule, OxideModule],
-  controllers: [ServerController, EventsController],
+  controllers: [ServerController, EventsController, SettingsController],
   providers: [ServerService],
   exports: [ServerService],
 })

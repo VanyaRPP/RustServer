@@ -52,12 +52,91 @@ export interface PanelStatus {
     rconConnected: boolean;
     info: ServerInfo | null;
     lastExit: { code: number | null; at: string; expected: boolean } | null;
+    /** Image of the map from the server's latest start; null before the first one. */
+    map: CurrentMap | null;
   };
   task: TaskInfo | null;
   connect: {
     port: number;
     addresses: ConnectAddress[];
   };
+}
+
+/** The map image Rust uploads to Facepunch when it generates a world. */
+export interface CurrentMap {
+  seed: number;
+  size: number;
+  imageUrl: string;
+  capturedAt: string;
+}
+
+// --- Settings ---
+
+/** Server settings the panel lets you edit. The RCON password and save folder are not among them. */
+export interface EditableSettings {
+  hostname: string;
+  description: string;
+  maxPlayers: number;
+  worldSize: number;
+  seed: number;
+  port: number;
+  rconPort: number;
+}
+
+export interface SettingsOverview {
+  server: EditableSettings;
+  rustMapsKeySet: boolean;
+}
+
+export interface SaveSettingsResult {
+  /** Seed or size changed: the next start makes a new world. */
+  newWorld: boolean;
+  /** The server is running, so the change applies after a restart. */
+  restartRequired: boolean;
+}
+
+// --- Map previews (RustMaps) ---
+
+export interface MapBiomes {
+  snow: number;
+  desert: number;
+  forest: number;
+  tundra: number;
+  jungle: number;
+}
+
+export interface MapDetails {
+  /** The map's page on rustmaps.com. */
+  url: string;
+  /** Render with monument icons. */
+  imageUrl: string;
+  /** Larger render with monument labels. */
+  imageFullUrl: string;
+  /** Rust save version the map was generated for. */
+  saveVersion: number | null;
+  totalMonuments: number;
+  /** Monuments by type, terrain features (mountains, lakes…) left out. */
+  monuments: { type: string; count: number }[];
+  landPercentage: number | null;
+  biomes: MapBiomes | null;
+  rivers: number;
+  lakes: number;
+  islands: number;
+  canyons: number;
+  oases: number;
+  buildableRocks: number;
+}
+
+export type MapPreview =
+  | { status: 'no_key' }
+  /** Nobody has generated this seed and size on RustMaps yet. */
+  | { status: 'missing' }
+  | { status: 'generating'; state: string; queuePosition: number | null }
+  | { status: 'ready'; map: MapDetails; serverSaveVersion: number | null };
+
+export interface RustMapsLimits {
+  monthly: { current: number; allowed: number };
+  concurrent: { current: number; allowed: number };
 }
 
 // --- Plugins (Oxide / uMod) ---

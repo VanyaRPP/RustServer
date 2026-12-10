@@ -30,6 +30,12 @@ export const paths = {
   logs: path.join(RUNTIME_DIR, 'logs'),
   rustLog: path.join(RUNTIME_DIR, 'logs', 'rust.log'),
   settings: path.join(RUNTIME_DIR, 'settings.json'),
+  /** The panel's own settings, such as the RustMaps API key. Secret: never sent to the browser. */
+  panelConfig: path.join(RUNTIME_DIR, 'panel.json'),
+  /** The latest map image the server uploaded (CurrentMap). */
+  currentMap: path.join(RUNTIME_DIR, 'map.json'),
+  /** Rust's save folders, one per identity. */
+  serverData: path.join(RUNTIME_DIR, 'rust', 'server'),
   pidFile: path.join(RUNTIME_DIR, 'server.pid'),
   downloads: path.join(RUNTIME_DIR, 'downloads'),
   /** Written when the panel installs Oxide, so it can put Oxide back after Rust updates. */

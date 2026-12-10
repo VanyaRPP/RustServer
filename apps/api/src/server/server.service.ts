@@ -9,7 +9,7 @@ import {
   type OnApplicationShutdown,
   type OnModuleInit,
 } from '@nestjs/common';
-import type { PanelStatus, ServerInfo, ServerState, TaskInfo, TaskKind } from '@rust-panel/shared';
+import type { CurrentMap, PanelStatus, ServerInfo, ServerState, TaskInfo, TaskKind } from '@rust-panel/shared';
 import { PANEL_VERSION, paths } from '../config';
 import { ConsoleService } from '../console/console.service';
 import { LogDeduper } from '../lib/log-dedupe';
@@ -24,6 +24,9 @@ const STOP_TIMEOUT_MS = 120_000;
 const INFO_INTERVAL_MS = 10_000;
 const RCON_RETRY_MS = 5_000;
 const ALIVE_INTERVAL_MS = 3_000;
+
+/** Rust uploads a render of each new world to Facepunch and logs the public link. */
+const MAP_IMAGE_RE = /Image uploaded to backend: (https:\/\/files\.facepunch\.com\/\S+?\.(?:jpe?g|png|webp))(?:\s|$)/;
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
@@ -86,6 +89,7 @@ export class ServerService implements OnModuleInit, OnApplicationShutdown {
   private task: TaskInfo | null = null;
   private info: ServerInfo | null = null;
   private lastExit: PanelStatus['server']['lastExit'] = null;
+  private currentMap: CurrentMap | null = null;
   private tail: LogTail | null = null;
   private rcon: RconClient | null = null;
   private rconConnecting = false;
@@ -102,6 +106,9 @@ export class ServerService implements OnModuleInit, OnApplicationShutdown {
   async onModuleInit(): Promise<void> {
     this.settings = await this.settingsService.load();
     this.state = existsSync(paths.rustExe) ? 'stopped' : 'not_installed';
+    this.currentMap = await readFile(paths.currentMap, 'utf8')
+      .then((text) => JSON.parse(text) as CurrentMap)
+      .catch(() => null);
 
     const pid = await this.readPidFile();
     if (pid === null) return;
@@ -135,6 +142,7 @@ export class ServerService implements OnModuleInit, OnApplicationShutdown {
         rconConnected: this.rcon?.connected ?? false,
         info: this.info,
         lastExit: this.lastExit,
+        map: this.currentMap,
       },
       task: this.task,
       connect: {
@@ -169,6 +177,18 @@ export class ServerService implements OnModuleInit, OnApplicationShutdown {
 
   isRunning(): boolean {
     return this.state === 'running';
+  }
+
+  /** The server process exists: settings saved now apply only after a restart. */
+  isActive(): boolean {
+    return this.state === 'running' || this.state === 'starting' || this.state === 'stopping';
+  }
+
+  /** New settings were saved. A running server keeps the ones it started with. */
+  settingsChanged(settings: ServerSettings): void {
+    if (this.isActive()) return;
+    this.settings = settings;
+    this.log.statusChanged();
   }
 
   /** Runs a console command over RCON for other modules; null while the console is not connected. */
@@ -350,6 +370,9 @@ export class ServerService implements OnModuleInit, OnApplicationShutdown {
   private onLogLine(text: string): void {
     this.log.write('server', text);
 
+    const mapImage = MAP_IMAGE_RE.exec(text);
+    if (mapImage && this.settings) void this.saveCurrentMap(mapImage[1], this.settings);
+
     if (this.state === 'starting' && text.includes('Server startup complete')) {
       this.setState('running');
       this.log.write('panel', 'Сервер готовий — можна заходити.');
@@ -439,6 +462,13 @@ export class ServerService implements OnModuleInit, OnApplicationShutdown {
       Math.floor((progress ?? 0) * 2) !== Math.floor((this.task.progress ?? 0) * 2);
     this.task = { ...this.task, stage, progress };
     if (changed) this.log.statusChanged();
+  }
+
+  private async saveCurrentMap(imageUrl: string, settings: ServerSettings): Promise<void> {
+    if (this.currentMap?.imageUrl === imageUrl) return;
+    this.currentMap = { seed: settings.seed, size: settings.worldSize, imageUrl, capturedAt: new Date().toISOString() };
+    this.log.statusChanged();
+    await writeFile(paths.currentMap, JSON.stringify(this.currentMap, null, 2) + '\n', 'utf8').catch(() => {});
   }
 
   private setState(state: ServerState): void {
