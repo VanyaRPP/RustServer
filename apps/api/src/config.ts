@@ -3,7 +3,7 @@ import path from 'node:path';
 // Compiled code runs from apps/api/dist, so the repository root is three levels up.
 export const ROOT = path.resolve(__dirname, '..', '..', '..');
 
-export const PANEL_VERSION = '0.2.0';
+export const PANEL_VERSION = '0.3.0';
 
 /** Sent to GitHub and uMod. A generic client name, nothing about the user. */
 export const USER_AGENT = `RustPanel/${PANEL_VERSION}`;

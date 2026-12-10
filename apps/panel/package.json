@@ -1,6 +1,6 @@
 {
   "name": "@rust-panel/panel",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "The panel interface: Next.js, built into static pages the API serves.",
   "scripts": {
