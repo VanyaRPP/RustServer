@@ -11,8 +11,9 @@ whole setup for a friend.
 
 The interface is in English, Ukrainian and Russian; the switch is at the bottom of the sidebar.
 
-It runs on Windows and on Linux. On Linux there is no exe: the panel runs from source and you
-open it in a browser (see [Linux](#linux)). Rust has no server build for macOS.
+It runs on Windows and on Linux. On Linux it is an archive with everything inside, Node.js
+included, and you open the panel in a browser (see [Linux](#linux)). Rust has no server build for
+macOS.
 
 ## Download
 
@@ -26,6 +27,8 @@ It is portable: no installer, about 110 MB.
 
 The exe is not signed, so Windows may show "Windows protected your PC": choose **More info** →
 **Run anyway**.
+
+**On Linux**, take `rust-panel-linux-x64.tar.gz` from the same release; see [Linux](#linux).
 
 ## What it does
 
@@ -64,8 +67,8 @@ The exe is not signed, so Windows may show "Windows protected your PC": choose *
   hidden PowerShell puts the new exe in place and starts it. It takes about half a minute and the
   Rust server keeps running. "Install new versions by themselves" (on by default, in the Updates
   card) does it as soon as nothing else runs (a wipe, a backup, an update); off, the panel only
-  shows a banner and an **Update the panel** button. Run from source (`npm start`, Linux), it
-  just says a new version is out and links to it.
+  shows a banner and an **Update the panel** button. On Linux, and run from source, it just says
+  a new version is out and links to it.
 - **Players:**
   - who is online: time in game, ping, health, muted chat;
   - a history of players who have joined (`runtime/players.json`), with "last seen";
@@ -233,7 +236,8 @@ same way as on Windows.
 
 > Linux support is new. Building from source, SteamCMD, the Oxide install, process handling and
 > archives were tested on Debian 12. A full server install and a real server start on Linux have
-> not been tested yet, so expect rough edges there.
+> not been tested yet, so expect rough edges there. The release archive was tried on a clean
+> Debian 12 with no Node.js installed.
 
 What you need first (Debian or Ubuntu names):
 
@@ -243,11 +247,25 @@ sudo apt install lib32gcc-s1 unzip zip
 
 - `lib32gcc-s1`: SteamCMD is a 32-bit program and needs the system's 32-bit libraries;
 - `unzip` and `zip`: for installing Oxide and for Export / Import;
-- Node.js 22.12 or newer, and at least 10 GB of free disk space.
+- at least 10 GB of free disk space.
 
-If one of them is missing, the panel says which and how to install it. Then build and start the
-panel as in [Running from source](#running-from-source). The variable skips downloading Electron,
-which only the Windows app needs:
+If one of them is missing, the panel says which and how to install it.
+
+**From the release** (x86_64): `rust-panel-linux-x64.tar.gz` holds Node.js, the panel and a start
+script, so nothing else is needed:
+
+```bash
+wget https://github.com/VanyaRPP/EasyRustServer/releases/latest/download/rust-panel-linux-x64.tar.gz
+tar -xzf rust-panel-linux-x64.tar.gz
+./rust-panel/rust-panel
+```
+
+The Rust server and the panel's data go to `rust-panel/runtime`. To update, stop the panel and
+unpack the new archive over the old one: `runtime/` stays as it is.
+
+**From source**, with Node.js 22.12 or newer, build and start the panel as in
+[Running from source](#running-from-source). The variable skips downloading Electron, which only
+the Windows app needs:
 
 ```bash
 ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm install
@@ -280,8 +298,8 @@ Wants=network-online.target
 
 [Service]
 User=rust
-WorkingDirectory=/home/rust/RustServer
-ExecStart=/usr/bin/node apps/api/dist/main.js
+WorkingDirectory=/home/rust/rust-panel
+ExecStart=/home/rust/rust-panel/rust-panel
 Restart=on-failure
 KillMode=process
 
@@ -289,12 +307,20 @@ KillMode=process
 WantedBy=multi-user.target
 ```
 
+Run from source, use `WorkingDirectory=/home/rust/RustServer` and
+`ExecStart=/usr/bin/node apps/api/dist/main.js` instead.
+
 An archive exported on Windows imports on Linux and the other way round.
 
 ## Releases
 
 A release is a tag. GitHub Actions (`.github/workflows/release.yml`) builds the exe on Windows
-and attaches it to a GitHub release with generated notes.
+and the Linux archive on Linux (and starts the archive once to check it), and attaches both to a
+GitHub release with generated notes. The Windows app updates itself from the release's
+`RustPanel.exe`, so keep that name.
+
+`npm run linux:dist` builds the Linux archive into `release/` on any system: it takes the
+official Node.js for Linux of the version it runs on, checked against nodejs.org's checksums.
 
 ```powershell
 npm run release:version -- 0.4.0

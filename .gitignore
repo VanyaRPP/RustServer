@@ -15,6 +15,9 @@ runtime/
 .env
 .env.*
 
+# The Linux archive (npm run linux:dist)
+/release/
+
 # Desktop app build output
 apps/desktop/dist/
 apps/desktop/release/

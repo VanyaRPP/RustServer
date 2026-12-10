@@ -16,6 +16,7 @@
     "start": "npm run start -w @rust-panel/api",
     "desktop": "npm run build && npm run start -w @rust-panel/desktop",
     "desktop:dist": "npm run build && npm run dist -w @rust-panel/desktop",
+    "linux:dist": "npm run build && node scripts/linux-dist.mjs",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "release:version": "node scripts/set-version.mjs"
   },

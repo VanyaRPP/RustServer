@@ -1,6 +1,8 @@
 name: Release
 
-# Pushing a tag such as v0.3.0 builds RustPanel.exe on Windows and publishes it as a GitHub release.
+# Pushing a tag such as v0.3.0 builds RustPanel.exe on Windows and rust-panel-linux-x64.tar.gz on
+# Linux, and publishes both as a GitHub release. The Windows app updates itself from RustPanel.exe:
+# keep that name.
 on:
   push:
     tags: ['v*']
@@ -34,11 +36,62 @@ jobs:
 
       - run: npm run desktop:dist
 
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: apps/desktop/release/RustPanel.exe
+          if-no-files-found: error
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      # Electron is only for the Windows app.
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: 1
+
+      # Ships the Node.js it was built with, downloaded from nodejs.org and checked.
+      - run: npm run linux:dist
+
+      - name: Try the archive
+        run: |
+          mkdir try && tar -xzf release/rust-panel-linux-x64.tar.gz -C try
+          PANEL_PORT=3999 PANEL_RUNTIME_DIR="$PWD/try/data" try/rust-panel/rust-panel &
+          panel=$!
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3999/api/status > status.json; then break; fi
+            sleep 1
+          done
+          node -e "const s = require('./status.json'); if (s.panel.version !== require('./package.json').version) process.exit(1)"
+          curl -fsS http://127.0.0.1:3999/ | grep -q '<html'
+          kill "$panel"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: release/rust-panel-linux-x64.tar.gz
+          if-no-files-found: error
+
+  publish:
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
+
       - name: Publish the release
-        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" apps/desktop/release/RustPanel.exe \
+          gh release create "$GITHUB_REF_NAME" RustPanel.exe rust-panel-linux-x64.tar.gz \
+            --repo "$GITHUB_REPOSITORY" \
             --title "Rust Panel ${GITHUB_REF_NAME#v}" \
             --generate-notes

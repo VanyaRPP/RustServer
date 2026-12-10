@@ -3,43 +3,14 @@
 //   dist/main.js  — Electron's main process.
 // Run `npm run build` at the repository root first: this bundles apps/api/dist, not the sources.
 import { build } from 'esbuild';
-import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { apiBundleOptions } from '../../../scripts/api-bundle.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const desktop = path.resolve(here, '..');
-const apiEntry = path.resolve(desktop, '..', 'api', 'dist', 'main.js');
 
-if (!existsSync(apiEntry)) {
-  console.error(`No ${apiEntry}: run "npm run build" at the repository root first.`);
-  process.exit(1);
-}
-
-// Nest loads these only if they are installed; the panel uses none of them.
-const optional = [
-  '@nestjs/microservices',
-  '@nestjs/microservices/*',
-  '@nestjs/websockets',
-  '@nestjs/websockets/*',
-  '@nestjs/platform-express',
-  '@fastify/view',
-  '@fastify/multipart',
-  'class-transformer/storage',
-];
-
-await build({
-  entryPoints: [apiEntry],
-  outfile: path.join(desktop, 'dist', 'api.cjs'),
-  bundle: true,
-  platform: 'node',
-  format: 'cjs',
-  target: 'node24',
-  external: optional,
-  // Nest reads class names at run time (DI, error messages).
-  keepNames: true,
-  logLevel: 'warning',
-});
+await build(apiBundleOptions(path.join(desktop, 'dist', 'api.cjs')));
 
 // The window's preload script (sandboxed: only `electron` itself can be required there).
 await build({
