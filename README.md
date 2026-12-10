@@ -1,78 +1,148 @@
+<p align="center"><img src="apps/desktop/build/icon.png" width="96" alt=""></p>
+
 # Rust Panel
 
-Локальна веб-панель для керування власним сервером Rust: встановлення й оновлення,
-запуск і зупинка, консоль, налаштування, плагіни з каталогу uMod, гравці, експорт
-збірки для друга.
+**English** · [Українська](README.uk.md)
 
-Працюють усі розділи: «Огляд», «Консоль», «Налаштування», «Плагіни», «Гравці», «Експорт / Імпорт».
-Є також програма для Windows — один exe (див. нижче).
+A local control panel for your own Rust game server, in the browser or as a single Windows exe.
+It installs and updates the server, starts and stops it, and gives you a console, settings with map
+previews, Oxide plugins from the uMod catalog, player management, and a one-file export of the
+whole setup for a friend.
 
-## Що вміє
+The interface is in English, Ukrainian and Russian; the switch is at the bottom of the sidebar.
 
-- **Встановлення й оновлення** сервера через SteamCMD (близько 6 ГБ). SteamCMD панель
-  завантажує сама з сайту Valve.
-- **Запуск, зупинка, перезапуск.** Перед зупинкою світ зберігається (`server.save`).
-- **Консоль:** живий лог сервера й панелі, команди через WebRCON, історія команд стрілками.
-- **Огляд:** стан сервера, гравці онлайн, FPS, час роботи, пам'ять, команди для підключення,
-  мінікарта поточного світу (зображення, яке Rust сам вивантажує на Facepunch під час генерації).
-- **Налаштування:** назва, опис, кількість гравців, розмір карти й сід (з випадковим сідом),
-  порти. Застосовуються під час наступного запуску; зміна сіду чи розміру — це новий світ.
-- **Превʼю карти до запуску** через API RustMaps v4: зображення, монументи, біоми, суша, річки.
-  Якщо сід ще ніхто не генерував, панель може попросити RustMaps його згенерувати (кілька хвилин,
-  рахується в місячний ліміт акаунта). Потрібен власний ключ API з кабінету rustmaps.com.
-- **Оновлення:** панель щогодини (і за кнопкою) порівнює:
-  - збірку Rust з останньою в Steam (`app_info_print` через SteamCMD проти `appmanifest_258550.acf`);
-  - Oxide з останнім релізом на GitHub;
-  - кожен плагін з останньою версією на uMod.
+## Download
 
-  Коли щось вийшло, на всіх сторінках з'являється банер. «Оновити все» зупиняє сервер зі
-  збереженням, оновлює Rust (Oxide після цього ставиться сам), Oxide, плагіни й запускає сервер
-  знову, якщо він працював. Плагіни можна оновити й окремо, без перезапуску.
-- **Гравці:**
-  - хто онлайн: час у грі, пінг, здоров'я, вимкнений чат;
-  - історія гравців, які заходили (`runtime/players.json`), з часом «востаннє»;
-  - кік з причиною, вимкнення й увімкнення чату;
-  - бан на годину, день, тиждень, місяць або назавжди, з причиною; розбан;
-  - ролі: власник (повний адмін) або модератор; можна видати за Steam ID ще до першого заходу.
+Get `RustPanel.exe` from the [latest release](https://github.com/VanyaRPP/RustServer/releases/latest).
+It is portable: no installer, about 110 MB.
 
-  Поки сервер працює, бани й ролі змінюються через RCON і одразу зберігаються (`server.writecfg`).
-  Коли зупинено — панель редагує `cfg/bans.cfg` і `cfg/users.cfg`, і зміни діють з наступного запуску.
-  У Rust гравець має одну групу, тому бан забирає роль власника чи модератора.
-- **Плагіни (Oxide / uMod):**
-  - встановлення Oxide однією кнопкою (останній реліз з GitHub, куди веде завантаження на umod.org);
-  - каталог uMod з пошуком, встановлення й оновлення плагінів в один клік — лише `.cs` з umod.org;
-  - список встановлених плагінів з позначкою, чи завантажив їх Oxide;
-  - «Керування» плагіном: його конфіг і файли даних (`oxide/data/<Плагін>…`) — редагування з
-    перевіркою JSON, експорт (завантаження файлу) та імпорт. Перед перезаписом попередня версія
-    кладеться в `runtime/backups/plugins/`, після запису плагін перезавантажується;
-  - видалення плагіна (його налаштування й дані лишаються).
-  - **Рекомендовані плагіни** вгорі сторінки: перевірені плагіни для нового сервера, для яких у панелі є
-    свої інструменти (`apps/panel/src/lib/recommended.ts`). Зараз це Better Loot і Stack Size Controller.
-  - **Stack Size Controller:** множник для всього, множники категорій, окремі предмети, з прикладами
-    «було → стане». Логіка як у плагіні: множник предмета важливіший за категорію; множник категорії,
-    більший за 1, замінює загальний (не множиться на нього). Плагін не оновлювався з 2024 року: його
-    довідкові команди `itemsearch` і `listcategoryitems` падають на нових предметах Rust, але самі
-    стаки застосовуються.
-  - **Better Loot:** посилання на редактор луту [Looty](https://looty.cc/betterloot), застосування
-    налаштувань з Looty за кодом (вбудована команда плагіна `looty <код>`), резервна копія та
-    відновлення таблиць луту (`bl-backup` / `bl-restore`). Інструменти для інших плагінів додаються в
-    `apps/api/src/plugins/plugin-tools.ts` і `apps/panel/src/components/plugins/pluginExtras.tsx`.
+1. Put the exe in a folder on a disk with about 7 GB free. The server and all data go into
+   `RustPanel-data` next to it.
+2. Run it and press **Install the server** on the Overview page.
+3. Press **Start**, then join from the game with the command the panel shows.
 
-### Oxide і оновлення Rust
+The exe is not signed, so Windows may show "Windows protected your PC": choose **More info** →
+**Run anyway**.
 
-Oxide замінює кілька файлів сервера (`RustDedicated_Data/Managed`), тому кожне оновлення Rust
-через SteamCMD його затирає. Панель запам'ятовує, що Oxide встановлено (`runtime/oxide.json`), і
-після оновлення Rust, яке змінило файли, ставить останній Oxide знову сама. Сервер з Oxide
-показується в списку серверів як Modded.
+## What it does
 
-Встановити Oxide можна лише на зупинений сервер. Видалити його з панелі поки не можна.
+- **Install and update** the server through SteamCMD (about 6 GB). The panel downloads SteamCMD
+  itself from Valve.
+- **Start, stop, restart.** The world is saved (`server.save`) before the server stops.
+- **Console:** a live log of the server and the panel, commands over WebRCON, command history
+  with the arrow keys.
+- **Overview:** server state, players online, FPS, uptime, memory, the commands for joining, and
+  a minimap of the current world (the image Rust itself uploads to Facepunch when it generates
+  the map).
+- **Settings:** name, description, player slots, map size and seed (with a random-seed button),
+  ports. They apply the next time the server starts; a new seed or size means a new world.
+- **Map preview before you start** through the RustMaps API v4: image, monuments, biomes, land,
+  rivers. If nobody has generated that seed yet, the panel can ask RustMaps to do it (a few
+  minutes; it counts against the account's monthly limit). You need your own API key from
+  rustmaps.com.
+- **Updates:** every hour, and on request, the panel compares
+  - the Rust build with the latest on Steam (`app_info_print` through SteamCMD against
+    `appmanifest_258550.acf`);
+  - Oxide with the latest release on GitHub;
+  - every plugin with its latest version on uMod.
 
-Сервер запускається окремим процесом і не зупиняється, коли закриваєш панель.
-Наступний запуск панелі знаходить його й підключається знову.
+  When something is out, a banner appears on every page. **Update all** stops the server (saving
+  first), updates Rust (Oxide is put back afterwards), Oxide and the plugins, and starts the
+  server again if it was running. Plugins can also be updated on their own, without a restart.
+- **Players:**
+  - who is online: time in game, ping, health, muted chat;
+  - a history of players who have joined (`runtime/players.json`), with "last seen";
+  - kick with a reason, mute and unmute chat;
+  - ban for an hour, a day, a week, a month or permanently, with a reason; unban;
+  - roles: owner (full admin) or moderator; they can be given by Steam ID before the player
+    ever joins.
 
-## Як запустити
+  While the server runs, bans and roles change over RCON and are saved at once
+  (`server.writecfg`). While it is stopped, the panel edits `cfg/bans.cfg` and `cfg/users.cfg`,
+  and the changes apply from the next start. A Rust player has one group, so a ban removes the
+  owner or moderator role.
+- **Plugins (Oxide / uMod):**
+  - one button installs Oxide (the latest release on GitHub, which is where the umod.org
+    download leads);
+  - the uMod catalog with search; one click installs or updates a plugin — only `.cs` files
+    from umod.org;
+  - the list of installed plugins, showing whether Oxide has loaded each;
+  - **Manage** for a plugin: its config and data files (`oxide/data/<Plugin>…`) — editing with
+    a JSON check, export (download the file) and import. Before a file is overwritten, the
+    previous version goes to `runtime/backups/plugins/`; afterwards the plugin is reloaded;
+  - removing a plugin (its settings and data stay).
+- **Recommended plugins** at the top of the Plugins page, in four groups
+  (`apps/panel/src/lib/recommended.ts`):
 
-Потрібен Node.js 22.12 або новіший.
+  | Group | Plugins |
+  |---|---|
+  | Loot and stacks | Better Loot, Stack Size Controller |
+  | Player comfort | NTeleportation, Remover Tool, Furnace Splitter |
+  | Game rules | No Decay, Instant Craft |
+  | For admins | Vanish, Admin Radar, Death Notes |
+
+  Several of them do nothing until a permission is granted. The panel says so on the plugin's
+  row and grants it with one button: to all players (Oxide's `default` group) or, for Vanish, to
+  admins.
+  - **Stack Size Controller:** a multiplier for everything, multipliers per category, individual
+    items, with "was → will be" examples. The logic is the plugin's: an item's multiplier beats
+    its category's; a category multiplier above 1 replaces the global one (it is not multiplied
+    by it). The plugin has not been updated since 2024: its reference commands `itemsearch` and
+    `listcategoryitems` crash on newer Rust items, but the stacks themselves are applied.
+  - **Better Loot:** a link to the [Looty](https://looty.cc/betterloot) loot editor, applying a
+    setup from Looty by its code (the plugin's own `looty <code>` command), backup and restore
+    of the loot tables (`bl-backup` / `bl-restore`).
+
+  Tools for other plugins go in `apps/api/src/plugins/plugin-tools.ts` and
+  `apps/panel/src/components/plugins/pluginExtras.tsx`.
+- **Export / Import:** pack the server's settings, plugins with their configs and data, and
+  optionally the world and the admin and ban lists, into one archive, and import such an archive
+  on another computer.
+
+### Oxide and Rust updates
+
+Oxide replaces a few of the server's files (`RustDedicated_Data/Managed`), so every Rust update
+through SteamCMD wipes it. The panel remembers that Oxide is installed (`runtime/oxide.json`) and,
+after a Rust update that changed files, installs the latest Oxide again by itself. A server with
+Oxide is listed as Modded in the server browser.
+
+Oxide can only be installed on a stopped server. Removing it from the panel is not possible yet.
+
+The server runs as its own process and does not stop when you close the panel. The next time the
+panel starts, it finds the server and attaches to it again.
+
+## Giving your server to a friend
+
+1. **Export / Import** → **Create archive** (with the world and the admins if you like) →
+   **Download**.
+2. Send your friend `RustPanel.exe` and the archive.
+3. The friend puts the exe in a folder with about 7 GB free, runs it, imports the archive on
+   **Export / Import**, then presses **Install the server** on the Overview page: the panel
+   downloads Rust and installs Oxide, and the plugins are already in place. The world carries
+   over only if both of you have the same Rust version.
+
+The archive never contains the RCON password or the RustMaps key.
+
+## The Windows app
+
+The exe is an Electron window over the same API and panel:
+
+- if a panel already answers on port 3000 (for example one started with `npm start`), the exe
+  just opens a window on it;
+- otherwise it starts the API inside itself. It takes the data (SteamCMD, the Rust server,
+  settings) from a `runtime` folder next to the exe if there is one (an exe dropped into a
+  checkout of this repository works with the same server), and otherwise keeps it in
+  `RustPanel-data` next to the exe;
+- closing the window hides the panel to the tray (it keeps watching the server); **Exit** in the
+  tray menu stops the panel. The Rust server keeps running in both cases;
+- links to Looty, RustMaps, uMod and Steam open in your usual browser.
+
+The API is bundled into one file for the exe (`apps/desktop/dist/api.cjs`), so there is no
+`node_modules` inside.
+
+## Running from source
+
+You need Node.js 22.12 or newer.
 
 ```powershell
 npm install
@@ -80,120 +150,129 @@ npm run build
 npm start
 ```
 
-Відкрий http://localhost:3000.
+Open http://localhost:3000.
 
-## Програма для Windows (один exe)
+All commands run from the repository root.
 
-`npm run desktop:dist` збирає `apps/desktop/release/RustPanel.exe` (≈110 МБ, portable — без встановлення).
-Це Electron-вікно над тим самим API і панеллю:
-
-- якщо на порту 3000 уже працює панель (наприклад, `npm start`), exe просто відкриває на неї вікно;
-- інакше запускає API у собі. Дані (SteamCMD, сервер Rust, налаштування) бере з папки `runtime` поруч
-  з exe, якщо вона вже є (exe, покладений у цей репозиторій, працює з тим самим сервером), інакше
-  тримає в `RustPanel-data` поруч з exe;
-- закриття вікна ховає панель у трей (вона далі стежить за сервером), «Вийти» в треї її зупиняє;
-  сервер Rust працює далі в обох випадках;
-- посилання на Looty, RustMaps, uMod, Steam відкриваються у звичайному браузері.
-
-API для exe збирається в один файл (`apps/desktop/dist/api.cjs`), тож `node_modules` усередині немає.
-Exe не підписаний: Windows може показати «Windows захистила ваш ПК» → «Докладніше» → «Усе одно запустити».
-
-## Як передати сервер другові
-
-1. «Експорт / Імпорт» → «Створити архів» (за бажанням зі світом і адмінами) → «Завантажити».
-2. Надішли другові `RustPanel.exe` і цей архів.
-3. Друг кладе exe в папку з запасом місця (≈7 ГБ), запускає, на «Експорт / Імпорт» імпортує архів,
-   потім на «Огляді» натискає «Встановити сервер»: панель завантажить Rust, поставить Oxide і плагіни
-   вже на місці. Світ переноситься, лише якщо в обох та сама версія Rust.
-
-## Стек і структура
-
-Монорепозиторій на npm workspaces:
-
-| Шлях | Що це |
+| Command | What it does |
 |---|---|
-| `apps/api` | API: NestJS 12 на Fastify, збирається через SWC. У робочому режимі ще й віддає зібрану панель |
-| `apps/panel` | Інтерфейс: Next.js 16 (App Router), React, Tailwind CSS. Збирається статично в `apps/panel/out` |
-| `packages/shared` | Типи, спільні для API і панелі (лише типи, імпорт через `import type`) |
-| `apps/desktop` | Програма для Windows: Electron, трей, збірка в один exe |
-| `runtime/` | Створюється під час роботи, у git не потрапляє (див. нижче) |
+| `npm install` | Installs the dependencies of every package |
+| `npm run dev` | Development: the panel on http://localhost:3001 (Next, hot reload), the API on port 3000 (Nest in watch mode). Next forwards `/api` to the API |
+| `npm run build` | Builds the panel (`apps/panel/out`) and the API (`apps/api/dist`) |
+| `npm start` | Runs the built panel on http://localhost:3000 |
+| `npm run typecheck` | Type-checks every package |
+| `npm run desktop` | Builds everything and opens the Windows app without packaging it |
+| `npm run desktop:dist` | Builds `apps/desktop/release/RustPanel.exe` |
+| `npm run icons -w @rust-panel/desktop` | Renders `apps/desktop/build/icon.svg` into the exe, tray and browser icons |
+| `npm run release:version -- 0.4.0` | Sets the version in every package |
 
-У робочому режимі це **один процес**: Nest віддає і `/api`, і статичні сторінки панелі.
-Стан і лог передаються в браузер через Server-Sent Events (`/api/events`).
+## Releases
 
-Модулі API (`apps/api/src`):
+A release is a tag. GitHub Actions (`.github/workflows/release.yml`) builds the exe on Windows
+and attaches it to a GitHub release with generated notes.
 
-| Модуль | Відповідає за |
+```powershell
+npm run release:version -- 0.4.0
+git commit -am "Release 0.4.0"
+git tag v0.4.0
+git push origin main v0.4.0
+```
+
+The workflow refuses a tag that does not match the version in `package.json`.
+
+## Stack and layout
+
+A monorepo on npm workspaces:
+
+| Path | What it is |
 |---|---|
-| `console/` | Консоль панелі: буфер рядків і події для браузера |
-| `settings/` | `runtime/settings.json` (сервер) і `runtime/panel.json` (ключ RustMaps) |
-| `maps/` | Превʼю карт через RustMaps |
-| `players/` | Онлайн-гравці, історія, кік, мут, бани, ролі |
-| `updates/` | Перевірка оновлень Rust, Oxide і плагінів; «Оновити все» |
-| `transfer/` | Експорт сервера в архів для друга та імпорт |
-| `steamcmd/` | Завантаження SteamCMD, встановлення й оновлення сервера |
-| `oxide/` | Встановлення Oxide |
-| `server/` | Процес сервера, RCON, статус, потік подій, команди, фонові задачі (встановлення, оновлення, Oxide) |
-| `plugins/` | Плагіни Oxide: список, каталог uMod, встановлення, видалення, налаштування |
-| `lib/` | Читання логів, клієнт RCON, робота з процесами, обслуговування статичного експорту Next |
+| `apps/api` | The API: NestJS 12 on Fastify, built with SWC. In production it also serves the built panel |
+| `apps/panel` | The interface: Next.js 16 (App Router), React, Tailwind CSS. Built statically into `apps/panel/out` |
+| `apps/desktop` | The Windows app: Electron, tray, one portable exe |
+| `packages/shared` | Shared by the API and the panel: types, and the API's message catalogs |
+| `runtime/` | Created at run time, not in git (see below) |
 
-## Команди
+In production this is **one process**: Nest serves both `/api` and the panel's static pages.
+State and the log reach the browser over Server-Sent Events (`/api/events`).
 
-Усі запускаються з кореня репозиторію.
+API modules (`apps/api/src`):
 
-| Команда | Що робить |
+| Module | In charge of |
 |---|---|
-| `npm install` | Встановлює залежності всіх пакетів |
-| `npm run dev` | Режим розробки: панель на http://localhost:3001 (Next, гаряче перезавантаження), API на порту 3000 (Nest у режимі watch). Next пересилає `/api` на API |
-| `npm run build` | Збирає панель (`apps/panel/out`) і API (`apps/api/dist`) |
-| `npm start` | Запускає зібрану панель на http://localhost:3000 |
-| `npm run typecheck` | Перевіряє типи в усіх пакетах |
+| `console/` | The panel console: a line buffer and events for the browser |
+| `settings/` | `runtime/settings.json` (the server) and `runtime/panel.json` (the RustMaps key) |
+| `maps/` | Map previews through RustMaps |
+| `players/` | Online players, history, kick, mute, bans, roles |
+| `updates/` | Checking for Rust, Oxide and plugin updates; "Update all" |
+| `transfer/` | Exporting the server to an archive for a friend, and importing one |
+| `steamcmd/` | Downloading SteamCMD, installing and updating the server |
+| `oxide/` | Installing Oxide |
+| `server/` | The server process, RCON, status, the event stream, commands, background tasks (install, update, Oxide) |
+| `plugins/` | Oxide plugins: the list, the uMod catalog, installing, removing, settings, tools |
+| `lib/` | Reading logs, the RCON client, processes, serving Next's static export |
 
-## Вміст `runtime/`
+### Languages
 
-| Шлях | Вміст |
+- Everything the API says to people (errors, the panel's own console lines, task stages) is a
+  code with parameters, defined in English in `packages/shared/messages/en.json`, with `uk.json`
+  and `ru.json` beside it. The API answers with the code and the English text; the panel shows
+  the code in the viewer's language.
+- The panel's own texts are in `apps/panel/src/locales/<language>/<area>.json`. English is the
+  source: its keys are the type every `t('…')` call is checked against, and the compiler requires
+  the other languages to have them all.
+- Another language is a new folder there, a new file in `packages/shared/messages`, and an entry
+  in `LANGS` in `apps/panel/src/locales/index.ts`.
+- The tray menu of the Windows app follows the Windows language.
+- Server output is shown as Rust and the plugins print it, untranslated.
+
+## What is in `runtime/`
+
+| Path | Contents |
 |---|---|
 | `steamcmd/` | SteamCMD |
-| `rust/` | Файли сервера Rust; світ і гравці — у `rust/server/<identity>/` |
-| `rust/oxide/` | Oxide: `plugins/` (`.cs`), `config/` (налаштування плагінів), `data/`, `logs/` |
-| `oxide.json` | Встановлена через панель версія Oxide |
-| `logs/rust.log` | Лог поточного запуску сервера |
-| `settings.json` | Налаштування сервера, зокрема пароль RCON |
-| `panel.json` | Налаштування панелі, зокрема ключ API RustMaps. Секрет: у браузер не віддається, в експорт не має потрапляти |
-| `map.json` | Посилання на зображення карти з останнього запуску |
-| `players.json` | Гравці, яких панель бачила на сервері |
-| `backups/` | Попередні версії файлів плагінів, які панель перезаписала, і все, що замінив імпорт |
-| `exports/` | Архіви для друга |
-| `server.pid` | PID запущеного сервера |
+| `rust/` | The Rust server's files; the world and players are in `rust/server/<identity>/` |
+| `rust/oxide/` | Oxide: `plugins/` (`.cs`), `config/` (plugin settings), `data/`, `logs/` |
+| `oxide.json` | The Oxide version installed through the panel |
+| `logs/rust.log` | The log of the server's current run |
+| `settings.json` | Server settings, including the RCON password |
+| `panel.json` | Panel settings, including the RustMaps API key. A secret: it is never sent to the browser and never exported |
+| `map.json` | The link to the map image from the latest start |
+| `players.json` | Players the panel has seen on the server |
+| `backups/` | Previous versions of plugin files the panel overwrote, and everything an import replaced |
+| `exports/` | Archives for friends |
+| `server.pid` | The PID of the running server |
 
-## Налаштування
+## Configuration
 
-Більшість параметрів змінюються на сторінці «Налаштування». Усі вони лежать у
-`runtime/settings.json` (файл з'являється після першого запуску панелі):
+Most options are on the Settings page. All of them live in `runtime/settings.json` (the file
+appears after the panel's first start):
 
-| Поле | Типове значення | Що це |
+| Field | Default | What it is |
 |---|---|---|
-| `hostname` | `Сервер друзів` | Назва в списку серверів |
-| `description` | `Локальний сервер Rust` | Опис |
-| `worldSize` | `3000` | Розмір карти. Більша карта — довший запуск і більше пам'яті |
-| `seed` | випадкове | Зерно генерації карти |
-| `maxPlayers` | `10` | Максимум гравців |
-| `port` | `28015` | Порт гри (UDP) |
-| `rconPort` | `28016` | Порт RCON (TCP), через нього працює консоль панелі |
-| `rconPassword` | випадковий | Пароль RCON |
-| `identity` | `main` | Папка збереження світу |
+| `hostname` | `My Rust Server` | The name in the server browser |
+| `description` | `A Rust server run with Rust Panel` | The description |
+| `worldSize` | `3000` | Map size. A bigger map takes longer to start and more memory |
+| `seed` | random | The map generation seed |
+| `maxPlayers` | `10` | Player slots |
+| `port` | `28015` | Game port (UDP) |
+| `rconPort` | `28016` | RCON port (TCP); the panel's console works through it |
+| `rconPassword` | random | RCON password |
+| `identity` | `main` | The folder the world is saved in |
 
-Змінні середовища:
+Environment variables:
 
-| Змінна | Типове значення | Призначення |
+| Variable | Default | Purpose |
 |---|---|---|
-| `PANEL_HOST` | `127.0.0.1` | Адреса, на якій слухає API |
-| `PANEL_PORT` | `3000` | Порт API |
-| `PANEL_RUNTIME_DIR` | `./runtime` | Де лежать сервер Rust і дані панелі |
-| `PANEL_API_URL` | `http://127.0.0.1:3000` | Куди `next dev` пересилає `/api` (лише режим розробки) |
+| `PANEL_HOST` | `127.0.0.1` | The address the API listens on |
+| `PANEL_PORT` | `3000` | The API's port |
+| `PANEL_RUNTIME_DIR` | `./runtime` | Where the Rust server and the panel's data live |
+| `PANEL_STATIC_DIR` | `apps/panel/out` | The built panel the API serves |
+| `PANEL_API_URL` | `http://127.0.0.1:3000` | Where `next dev` forwards `/api` (development only) |
 
-## Безпека
+## Security
 
-Панель типово доступна лише з цього комп'ютера. Вона запускає процеси й виконує команди
-на сервері, а входу за паролем ще немає, тому не відкривай її в мережу (`PANEL_HOST=0.0.0.0`),
-поки його не додано.
+By default the panel is reachable only from this computer. It starts processes and runs commands
+on the server, and there is no password login yet, so do not open it to the network
+(`PANEL_HOST=0.0.0.0`) until there is one.
+
+Rust Panel is not affiliated with Facepunch Studios, uMod, RustMaps or Looty.
