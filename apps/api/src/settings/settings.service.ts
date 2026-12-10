@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Injectable } from '@nestjs/common';
 import { paths } from '../config';
+import { stripBom } from '../lib/text';
 
 export interface ServerSettings {
   hostname: string;
@@ -21,8 +22,8 @@ export interface ServerSettings {
 
 function defaults(): ServerSettings {
   return {
-    hostname: 'Сервер друзів',
-    description: 'Локальний сервер Rust',
+    hostname: 'My Rust Server',
+    description: 'A Rust server run with Rust Panel',
     worldSize: 3000,
     seed: randomInt(1, 2_147_483_647),
     maxPlayers: 10,
@@ -45,10 +46,10 @@ export class SettingsService {
     let stored: Partial<ServerSettings> = {};
     try {
       // Notepad may save with a BOM, which JSON.parse rejects.
-      stored = JSON.parse((await readFile(paths.settings, 'utf8')).replace(/^﻿/, ''));
+      stored = JSON.parse(stripBom(await readFile(paths.settings, 'utf8')));
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
-        throw new Error(`не вдалося прочитати ${paths.settings}: ${(err as Error).message}`);
+        throw new Error(`could not read ${paths.settings}: ${(err as Error).message}`);
       }
     }
 

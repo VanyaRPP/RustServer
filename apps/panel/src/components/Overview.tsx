@@ -4,8 +4,9 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { CurrentMap, PanelStatus, ServerInfo, TaskInfo } from '@rust-panel/shared';
 import { post } from '@/lib/api';
+import { useI18n, type I18n } from '@/lib/i18n';
 import { usePanel } from '@/lib/panel';
-import { Button, Card, Dot, formatDuration, STATE_LABEL } from './ui';
+import { Button, Card, Dot, STATE_TONE } from './ui';
 import { UpdatesCard } from './updates/UpdatesCard';
 
 type Action = 'update' | 'start' | 'stop' | 'restart';
@@ -22,11 +23,12 @@ function useNow(active: boolean): number {
 }
 
 function Progress({ task }: { task: TaskInfo }) {
+  const { msg } = useI18n();
   const pct = task.progress === null ? null : Math.min(100, Math.max(0, task.progress));
   return (
     <div className="mt-3">
       <div className="flex justify-between text-sm text-zinc-300">
-        <span>{task.stage}</span>
+        <span>{msg(task.stage)}</span>
         {pct !== null && <span className="tabular-nums">{pct.toFixed(1)}%</span>}
       </div>
       <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-zinc-800">
@@ -40,12 +42,21 @@ function Progress({ task }: { task: TaskInfo }) {
 }
 
 function Stats({ info }: { info: ServerInfo }) {
+  const { t, duration } = useI18n();
   const waiting = info.queued + info.joining;
   const items = [
-    { label: 'Гравці', value: `${info.players} / ${info.maxPlayers}`, hint: waiting ? `ще ${waiting} заходять` : '' },
-    { label: 'FPS сервера', value: String(Math.round(info.fps)), hint: '' },
-    { label: 'Працює', value: formatDuration(info.uptimeSec), hint: '' },
-    { label: 'Пам’ять', value: `${(info.memoryMb / 1024).toFixed(1)} ГБ`, hint: '' },
+    {
+      label: t('overview.stats.players'),
+      value: `${info.players} / ${info.maxPlayers}`,
+      hint: waiting ? t('overview.stats.joining', { count: waiting }) : '',
+    },
+    { label: t('overview.stats.fps'), value: String(Math.round(info.fps)), hint: '' },
+    { label: t('overview.stats.uptime'), value: duration(info.uptimeSec), hint: '' },
+    {
+      label: t('overview.stats.memory'),
+      value: t('overview.stats.memoryValue', { gb: (info.memoryMb / 1024).toFixed(1) }),
+      hint: '',
+    },
   ];
   return (
     <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -60,34 +71,35 @@ function Stats({ info }: { info: ServerInfo }) {
   );
 }
 
-function describe(server: PanelStatus['server'], now: number): string {
+function describe(server: PanelStatus['server'], now: number, { t, formatTime, duration }: I18n): string {
   switch (server.state) {
     case 'not_installed':
-      return 'Файли сервера ще не завантажено. Знадобиться близько 6 ГБ на диску; час залежить від швидкості інтернету.';
+      return t('overview.describe.notInstalled');
     case 'installing':
     case 'updating':
-      return 'Сервер завантажується через SteamCMD. Подробиці — у консолі.';
+      return t('overview.describe.downloading');
     case 'stopped':
       return server.lastExit && !server.lastExit.expected
-        ? `Сервер несподівано завершив роботу о ${new Date(server.lastExit.at).toLocaleTimeString('uk-UA')}. Подробиці — у консолі.`
-        : 'Сервер зупинено.';
-    case 'starting': {
-      const elapsed = server.startedAt ? formatDuration((now - Date.parse(server.startedAt)) / 1000) : '';
-      return `Сервер завантажується${elapsed ? ` (${elapsed})` : ''}. Перший запуск генерує карту — це може зайняти 5–10 хвилин.`;
-    }
+        ? t('overview.describe.crashed', { time: formatTime(server.lastExit.at) })
+        : t('overview.describe.stopped');
+    case 'starting':
+      return server.startedAt
+        ? t('overview.describe.startingFor', { elapsed: duration((now - Date.parse(server.startedAt)) / 1000) })
+        : t('overview.describe.starting');
     case 'running':
-      return server.rconConnected ? 'Сервер працює — можна заходити.' : 'Сервер працює. Підключаю консоль…';
+      return server.rconConnected ? t('overview.describe.running') : t('overview.describe.runningNoConsole');
     case 'stopping':
-      return 'Зберігаю світ і зупиняю сервер…';
+      return t('overview.describe.stopping');
   }
 }
 
 function ServerCard({ status }: { status: PanelStatus }) {
+  const i18n = useI18n();
+  const { t, rich } = i18n;
   const { server, task } = status;
   const [pending, setPending] = useState<Action | null>(null);
   const [error, setError] = useState<string | null>(null);
   const now = useNow(server.state === 'starting');
-  const label = STATE_LABEL[server.state];
   const players = server.info?.players ?? 0;
 
   const run = async (action: Action, confirmText?: string) => {
@@ -97,31 +109,35 @@ function ServerCard({ status }: { status: PanelStatus }) {
     try {
       await post(`/api/server/${action}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(i18n.error(err));
     } finally {
       setPending(null);
     }
   };
 
-  const askIfPlayers = (question: string) => (players > 0 ? `Гравців онлайн: ${players}. ${question}` : undefined);
+  /** Asks before interrupting people who are playing. */
+  const askIfPlayers = (key: 'overview.confirm.restart' | 'overview.confirm.stop') =>
+    players > 0 ? t(key, { count: players }) : undefined;
   const busy = pending !== null;
 
   return (
-    <Card title="Сервер Rust" className="sm:col-span-2">
+    <Card title={t('overview.server.title')} className="sm:col-span-2">
       <p className="flex items-center gap-2 text-lg font-medium">
-        <Dot tone={label.tone} />
-        {label.text}
+        <Dot tone={STATE_TONE[server.state]} />
+        {t(`state.${server.state}`)}
       </p>
       <p className="mt-1 text-sm text-zinc-400">
-        {task?.kind === 'oxide' ? 'Встановлюю Oxide. Подробиці — у консолі.' : describe(server, now)}
+        {task?.kind === 'oxide' ? t('overview.describe.installingOxide') : describe(server, now, i18n)}
       </p>
       {server.state === 'not_installed' && (
         <p className="mt-1 text-sm text-zinc-400">
-          Маєш архів сервера від друга?{' '}
-          <Link href="/transfer" className="text-accent-400 hover:underline">
-            Імпортуй його
-          </Link>{' '}
-          перед встановленням — тоді одразу підтягнуться його налаштування й плагіни.
+          {rich('overview.importHint', {
+            link: (text) => (
+              <Link href="/transfer" className="text-accent-400 hover:underline">
+                {text}
+              </Link>
+            ),
+          })}
         </p>
       )}
 
@@ -131,27 +147,27 @@ function ServerCard({ status }: { status: PanelStatus }) {
       <div className="mt-4 flex flex-wrap gap-2">
         {server.state === 'not_installed' && (
           <Button variant="primary" disabled={busy} onClick={() => run('update')}>
-            Встановити сервер
+            {t('overview.action.install')}
           </Button>
         )}
         {server.state === 'stopped' && (
           <>
             <Button variant="primary" disabled={busy} onClick={() => run('start')}>
-              Запустити
+              {t('overview.action.start')}
             </Button>
             <Button disabled={busy} onClick={() => run('update')}>
-              Оновити
+              {t('overview.action.update')}
             </Button>
           </>
         )}
         {server.state === 'running' && (
-          <Button disabled={busy} onClick={() => run('restart', askIfPlayers('Перезапустити сервер?'))}>
-            Перезапустити
+          <Button disabled={busy} onClick={() => run('restart', askIfPlayers('overview.confirm.restart'))}>
+            {t('overview.action.restart')}
           </Button>
         )}
         {(server.state === 'running' || server.state === 'starting') && (
-          <Button variant="danger" disabled={busy} onClick={() => run('stop', askIfPlayers('Зупинити сервер?'))}>
-            Зупинити
+          <Button variant="danger" disabled={busy} onClick={() => run('stop', askIfPlayers('overview.confirm.stop'))}>
+            {t('overview.action.stop')}
           </Button>
         )}
       </div>
@@ -162,6 +178,7 @@ function ServerCard({ status }: { status: PanelStatus }) {
 }
 
 function CopyButton({ text }: { text: string }) {
+  const { t } = useI18n();
   const [copied, setCopied] = useState(false);
   // The clipboard API exists only on localhost or HTTPS. Checked after mount:
   // the page is pre-rendered without a browser, and the markup must match.
@@ -178,39 +195,41 @@ function CopyButton({ text }: { text: string }) {
         setTimeout(() => setCopied(false), 1500);
       }}
     >
-      {copied ? 'Скопійовано' : 'Копіювати'}
+      {copied ? t('common.copied') : t('common.copy')}
     </button>
   );
 }
 
 /** The world from the server's latest start, as Rust rendered it for Facepunch. */
 function MapCard({ map }: { map: CurrentMap }) {
+  const { t, formatDateTime } = useI18n();
   return (
-    <Card title="Карта">
-      <a href={map.imageUrl} target="_blank" rel="noreferrer" title="Відкрити зображення повністю">
+    <Card title={t('overview.map.title')}>
+      <a href={map.imageUrl} target="_blank" rel="noreferrer" title={t('overview.map.open')}>
         {/* eslint-disable-next-line @next/next/no-img-element -- remote image in a static export */}
-        <img src={map.imageUrl} alt="Карта сервера" className="aspect-square w-full rounded-md bg-zinc-950 object-cover" />
+        <img
+          src={map.imageUrl}
+          alt={t('overview.map.alt')}
+          className="aspect-square w-full rounded-md bg-zinc-950 object-cover"
+        />
       </a>
-      <p className="mt-2 text-sm text-zinc-400">
-        Розмір {map.size} · сід {map.seed}
-      </p>
-      <p className="text-xs text-zinc-500">
-        З останнього запуску, {new Date(map.capturedAt).toLocaleString('uk-UA')}. Нову карту видно після запуску.
-      </p>
+      <p className="mt-2 text-sm text-zinc-400">{t('overview.map.details', { size: map.size, seed: map.seed })}</p>
+      <p className="text-xs text-zinc-500">{t('overview.map.captured', { time: formatDateTime(map.capturedAt) })}</p>
     </Card>
   );
 }
 
 function ConnectCard({ connect }: { connect: PanelStatus['connect'] }) {
+  const { t } = useI18n();
   return (
-    <Card title="Як підключитися">
-      <p className="text-sm text-zinc-300">У грі натисни F1 і введи команду:</p>
+    <Card title={t('overview.connect.title')}>
+      <p className="text-sm text-zinc-300">{t('overview.connect.hint')}</p>
       <ul className="mt-2 space-y-2">
         {connect.addresses.map((a) => {
           const command = `client.connect ${a.address}:${connect.port}`;
           return (
             <li key={a.address}>
-              <p className="text-xs text-zinc-400">{a.name}</p>
+              <p className="text-xs text-zinc-400">{a.local ? t('overview.connect.thisComputer') : a.name}</p>
               <div className="mt-0.5 flex items-center justify-between gap-2 rounded-md bg-zinc-950/60 px-3 py-1.5">
                 <code className="truncate font-mono text-sm">{command}</code>
                 <CopyButton text={command} />
@@ -219,18 +238,16 @@ function ConnectCard({ connect }: { connect: PanelStatus['connect'] }) {
           );
         })}
       </ul>
-      <p className="mt-3 text-xs text-zinc-400">
-        Друзям поза твоєю мережею потрібен відкритий порт {connect.port}/UDP на роутері або спільна VPN, наприклад
-        Tailscale.
-      </p>
+      <p className="mt-3 text-xs text-zinc-400">{t('overview.connect.remote', { port: connect.port })}</p>
     </Card>
   );
 }
 
 export function Overview() {
+  const { t } = useI18n();
   const { status } = usePanel();
 
-  if (!status) return <p className="text-sm text-zinc-400">Підключення до панелі…</p>;
+  if (!status) return <p className="text-sm text-zinc-400">{t('overview.connecting')}</p>;
 
   return (
     <div className="grid max-w-4xl gap-4 sm:grid-cols-2">
@@ -238,13 +255,13 @@ export function Overview() {
       <UpdatesCard />
       {status.server.map && <MapCard map={status.server.map} />}
       <ConnectCard connect={status.connect} />
-      <Card title="Панель">
+      <Card title={t('overview.panel.title')}>
         <p className="flex items-center gap-2 text-lg font-medium">
           <Dot tone="ok" />
-          Працює
+          {t('state.running')}
         </p>
         <p className="mt-1 text-sm text-zinc-400">
-          Версія {status.panel.version} · Node.js {status.panel.node}
+          {t('overview.panel.version', { version: status.panel.version, node: status.panel.node })}
         </p>
       </Card>
     </div>

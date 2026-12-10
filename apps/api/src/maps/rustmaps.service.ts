@@ -1,14 +1,9 @@
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
-import {
-  BadGatewayException,
-  BadRequestException,
-  ConflictException,
-  HttpException,
-  Injectable,
-} from '@nestjs/common';
+import { type HttpException, Injectable } from '@nestjs/common';
 import type { MapDetails, MapPreview, RustMapsLimits } from '@rust-panel/shared';
 import { USER_AGENT, paths } from '../config';
+import { badGateway, badRequest, conflict, PanelException } from '../messages';
 import { PanelConfigService } from '../settings/panel-config.service';
 
 // RustMaps API v4 (https://api.rustmaps.com/docs). The key goes in X-API-Key.
@@ -125,7 +120,7 @@ export class RustMapsService {
   /** Queues the map on RustMaps. Counts against the key's monthly limit. */
   async generate(size: number, seed: number): Promise<MapPreview> {
     const key = await this.panelConfig.rustMapsKey();
-    if (!key) throw new ConflictException('Спершу додай ключ RustMaps.');
+    if (!key) throw conflict('maps.keyFirst');
 
     const res = await this.call(key, 'POST', '/maps', { size, seed, staging: false });
     switch (res.status) {
@@ -142,7 +137,7 @@ export class RustMapsService {
   /** Monthly and concurrent generation usage. Also how a new key is checked. */
   async limits(key?: string): Promise<RustMapsLimits> {
     const apiKey = key ?? (await this.panelConfig.rustMapsKey());
-    if (!apiKey) throw new ConflictException('Спершу додай ключ RustMaps.');
+    if (!apiKey) throw conflict('maps.keyFirst');
     const res = await this.call(apiKey, 'GET', '/maps/limits');
     if (!res.ok) throw await this.failure(res);
     const data = ((await res.json()) as Envelope<RustMapsLimits>).data;
@@ -169,7 +164,7 @@ export class RustMapsService {
         body: body === undefined ? undefined : JSON.stringify(body),
       });
     } catch (err) {
-      throw new BadGatewayException(`RustMaps не відповідає: ${(err as Error).message}`);
+      throw badGateway('maps.unreachable', { error: (err as Error).message });
     }
   }
 
@@ -177,13 +172,13 @@ export class RustMapsService {
     const errors = ((await res.json().catch(() => null)) as Envelope<unknown> | null)?.meta?.errors?.join(' ');
     switch (res.status) {
       case 401:
-        return new BadRequestException('RustMaps не прийняв ключ. Перевір його в кабінеті rustmaps.com.');
+        return badRequest('maps.keyRejected');
       case 400:
-        return new BadRequestException(`RustMaps відмовив${errors ? `: ${errors}` : '.'}`);
+        return badRequest('maps.refused', { detail: errors ?? '' });
       case 429:
-        return new HttpException(`Забагато запитів до RustMaps. ${errors ?? 'Спробуй за хвилину.'}`, 429);
+        return new PanelException(429, 'maps.rateLimited', { detail: errors ?? '' });
       default:
-        return new BadGatewayException(`RustMaps відповів помилкою ${res.status}${errors ? `: ${errors}` : '.'}`);
+        return badGateway('maps.status', { status: res.status, detail: errors ?? '' });
     }
   }
 

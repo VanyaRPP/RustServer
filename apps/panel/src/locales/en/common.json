@@ -1,0 +1,39 @@
+{
+  "nav.overview": "Overview",
+  "nav.console": "Console",
+  "nav.settings": "Settings",
+  "nav.plugins": "Plugins",
+  "nav.players": "Players",
+  "nav.transfer": "Export / Import",
+
+  "shell.serverState": "Server: {state}",
+  "shell.disconnected": "No connection to the panel. Reconnecting…",
+  "shell.language": "Language",
+
+  "state.not_installed": "Not installed",
+  "state.installing": "Installing…",
+  "state.updating": "Updating…",
+  "state.stopped": "Stopped",
+  "state.starting": "Starting…",
+  "state.running": "Running",
+  "state.stopping": "Stopping…",
+
+  "common.unit.d": "d",
+  "common.unit.h": "h",
+  "common.unit.min": "min",
+  "common.unit.s": "s",
+  "common.panelUnreachable": "The panel is not responding.",
+  "common.httpError": "Error {status}",
+  "common.save": "Save",
+  "common.saving": "Saving…",
+  "common.cancel": "Cancel",
+  "common.delete": "Delete",
+  "common.loading": "Loading…",
+  "common.install": "Install",
+  "common.installing": "Installing…",
+  "common.copy": "Copy",
+  "common.copied": "Copied",
+
+  "notFound.title": "Page not found",
+  "notFound.text": "The panel has no such page. <link>Back to the overview</link>"
+}

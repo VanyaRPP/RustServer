@@ -3,21 +3,24 @@ import { existsSync } from 'node:fs';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Injectable } from '@nestjs/common';
+import type { Msg } from '@rust-panel/shared';
 import { RUST_APP_ID, STEAMCMD_URL, paths } from '../config';
 import { LogTail } from '../lib/log-tail';
 import { extractZip } from '../lib/processes';
+import { msg, type MessageCode } from '../messages';
 
 /** How a SteamCMD run ended: files changed, nothing to do, or failure. */
 export type UpdateResult = 'installed' | 'up_to_date' | 'failed';
 
-const STAGES: Record<string, string> = {
-  downloading: 'Завантаження',
-  'verifying install': 'Перевірка файлів',
-  'verifying update': 'Перевірка файлів',
-  validating: 'Перевірка файлів',
-  preallocating: 'Підготовка місця на диску',
-  committing: 'Запис файлів',
-  reconfiguring: 'Налаштування',
+/** SteamCMD's "Update state" names → our stage messages. */
+const STAGES: Record<string, MessageCode> = {
+  downloading: 'stage.downloading',
+  'verifying install': 'stage.verifying',
+  'verifying update': 'stage.verifying',
+  validating: 'stage.verifying',
+  preallocating: 'stage.preallocating',
+  committing: 'stage.committing',
+  reconfiguring: 'stage.reconfiguring',
 };
 
 const PROGRESS_RE = /Update state \(0x[0-9a-f]+\) ([a-z ]+?), progress: ([\d.]+)/i;
@@ -52,13 +55,13 @@ export class SteamCmdService {
 
   /** The latest public build on Steam. Asks SteamCMD, which takes a few seconds. */
   async latestRustBuild(): Promise<{ buildId: string; updatedAt: string | null }> {
-    if (!existsSync(paths.steamcmdExe)) throw new Error('SteamCMD ще не встановлено');
+    if (!existsSync(paths.steamcmdExe)) throw new Error('SteamCMD is not installed yet');
     const output = await this.exclusive(() =>
       this.capture(['+login', 'anonymous', '+app_info_update', '1', '+app_info_print', String(RUST_APP_ID), '+quit']),
     );
     const branch = PUBLIC_BRANCH_RE.exec(output)?.[1] ?? '';
     const buildId = BUILD_RE.exec(branch)?.[1];
-    if (!buildId) throw new Error('SteamCMD не повідомив номер останньої збірки');
+    if (!buildId) throw new Error('SteamCMD did not report the latest build');
     const updated = /"timeupdated"\s+"(\d+)"/.exec(branch)?.[1];
     return { buildId, updatedAt: updated ? new Date(Number(updated) * 1000).toISOString() : null };
   }
@@ -76,7 +79,7 @@ export class SteamCmdService {
       child.stderr!.setEncoding('utf8').on('data', (chunk: string) => (output += chunk));
       const timer = setTimeout(() => {
         child.kill();
-        reject(new Error('SteamCMD не відповів за 2 хвилини'));
+        reject(new Error('SteamCMD did not answer within 2 minutes'));
       }, INFO_TIMEOUT_MS);
       child.once('error', (err) => {
         clearTimeout(timer);
@@ -88,35 +91,36 @@ export class SteamCmdService {
       });
     });
   }
+
   /** Downloads and unpacks SteamCMD into runtime/steamcmd, unless it is already there. */
-  async ensureInstalled(log: (text: string) => void): Promise<void> {
+  async ensureInstalled(log: (message: Msg) => void): Promise<void> {
     if (existsSync(paths.steamcmdExe)) return;
 
     await mkdir(paths.steamcmd, { recursive: true });
-    log('Завантажую SteamCMD із сайту Valve…');
+    log(msg('steam.downloading'));
     const res = await fetch(STEAMCMD_URL);
-    if (!res.ok) throw new Error(`не вдалося завантажити SteamCMD (HTTP ${res.status})`);
+    if (!res.ok) throw new Error(`could not download SteamCMD (HTTP ${res.status})`);
 
     const zip = path.join(paths.steamcmd, 'steamcmd.zip');
     await writeFile(zip, Buffer.from(await res.arrayBuffer()));
     await extractZip(zip, paths.steamcmd);
     await rm(zip, { force: true });
 
-    if (!existsSync(paths.steamcmdExe)) throw new Error('в архіві SteamCMD немає steamcmd.exe');
-    log('SteamCMD готовий.');
+    if (!existsSync(paths.steamcmdExe)) throw new Error('the SteamCMD archive has no steamcmd.exe');
+    log(msg('steam.ready'));
   }
 
   /** Installs or updates Rust Dedicated Server. Success counts only when SteamCMD reports it. */
   updateRust(
     onLine: (text: string) => void,
-    onProgress: (stage: string, progress: number | null) => void,
+    onProgress: (stage: Msg, progress: number | null) => void,
   ): Promise<UpdateResult> {
     return this.exclusive(() => this.runUpdate(onLine, onProgress));
   }
 
   private async runUpdate(
     onLine: (text: string) => void,
-    onProgress: (stage: string, progress: number | null) => void,
+    onProgress: (stage: Msg, progress: number | null) => void,
   ): Promise<UpdateResult> {
     await mkdir(paths.rust, { recursive: true });
     const args = ['+force_install_dir', paths.rust, '+login', 'anonymous', '+app_update', String(RUST_APP_ID), '+quit'];
@@ -130,11 +134,12 @@ export class SteamCmdService {
 
       const match = PROGRESS_RE.exec(line);
       if (match) {
-        const stage = STAGES[match[1].toLowerCase()] ?? match[1];
+        const known = STAGES[match[1].toLowerCase()];
+        const stage = known ? msg(known) : msg('stage.other', { name: match[1] });
         const progress = Number(match[2]);
         onProgress(stage, Number.isFinite(progress) ? progress : null);
         // Progress is shown in the UI; the console gets one line per 10%.
-        const key = `${stage}:${Math.floor(progress / 10)}`;
+        const key = `${stage.text}:${Math.floor(progress / 10)}`;
         if (key !== lastLogged) {
           lastLogged = key;
           onLine(line);
@@ -162,7 +167,7 @@ export class SteamCmdService {
       await tail.stop();
     }
 
-    if (code !== 0) onLine(`SteamCMD завершився з кодом ${code}`);
+    if (code !== 0) onLine(`SteamCMD exited with code ${code}`);
     return result;
   }
 }

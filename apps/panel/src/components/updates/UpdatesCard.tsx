@@ -2,11 +2,10 @@
 
 import { useState, type ReactNode } from 'react';
 import type { UpdatesStatus } from '@rust-panel/shared';
-import { errorMessage, post } from '@/lib/api';
+import { post } from '@/lib/api';
+import { useI18n } from '@/lib/i18n';
 import { usePanel } from '@/lib/panel';
 import { Button, Card, Dot } from '../ui';
-
-const formatTime = (iso: string) => new Date(iso).toLocaleString('uk-UA');
 
 function Row({ label, ok, children }: { label: string; ok: boolean | null; children: ReactNode }) {
   return (
@@ -24,6 +23,7 @@ function Row({ label, ok, children }: { label: string; ok: boolean | null; child
 
 /** Versions of Rust, Oxide and plugins, and the "update all" button. Anchored as #updates. */
 export function UpdatesCard() {
+  const { t, msg, error: errorText, formatDateTime } = useI18n();
   const { updates, setUpdates, status } = usePanel();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +34,7 @@ export function UpdatesCard() {
     try {
       setUpdates(await post<UpdatesStatus>(path, body));
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorText(err));
     } finally {
       setBusy(false);
     }
@@ -46,9 +46,9 @@ export function UpdatesCard() {
     if (needsRestart && running) {
       const players = status?.server.info?.players ?? 0;
       const ok = window.confirm(
-        'Сервер зупиниться зі збереженням світу, оновиться і запуститься знову (кілька хвилин).' +
-          (players > 0 ? ` Гравців онлайн: ${players} — їх відключить на цей час.` : '') +
-          ' Продовжити?',
+        t('updates.confirm.restart') +
+          (players > 0 ? ` ${t('updates.confirm.players', { count: players })}` : '') +
+          ` ${t('updates.confirm.continue')}`,
       );
       if (!ok) return;
     }
@@ -57,8 +57,8 @@ export function UpdatesCard() {
 
   if (!updates) {
     return (
-      <Card title="Оновлення" className="sm:col-span-2">
-        <p className="text-sm text-zinc-400">Завантаження…</p>
+      <Card title={t('updates.card.title')} className="sm:col-span-2">
+        <p className="text-sm text-zinc-400">{t('common.loading')}</p>
       </Card>
     );
   }
@@ -69,25 +69,33 @@ export function UpdatesCard() {
 
   return (
     <section id="updates" className="scroll-mt-6 sm:col-span-2">
-      <Card title="Оновлення">
+      <Card title={t('updates.card.title')}>
         <div className="divide-y divide-zinc-800/60">
-          <Row label="Сервер Rust" ok={rust ? !rust.updateAvailable : null}>
+          <Row label={t('updates.rust.label')} ok={rust ? !rust.updateAvailable : null}>
             {!rust
-              ? 'Сервер не встановлено.'
+              ? t('updates.rust.notInstalled')
               : rust.updateAvailable
-                ? `Вийшла нова збірка ${rust.latestBuild}${rust.releasedAt ? ` (${formatTime(rust.releasedAt)})` : ''}, у тебе ${rust.installedBuild}.`
-                : `Збірка ${rust.installedBuild} — актуальна.`}
+                ? rust.releasedAt
+                  ? t('updates.rust.newDated', {
+                      latest: rust.latestBuild,
+                      date: formatDateTime(rust.releasedAt),
+                      installed: String(rust.installedBuild),
+                    })
+                  : t('updates.rust.new', { latest: rust.latestBuild, installed: String(rust.installedBuild) })
+                : t('updates.rust.current', { build: String(rust.installedBuild) })}
           </Row>
           <Row label="Oxide" ok={oxide ? !oxide.updateAvailable : null}>
             {!oxide
-              ? 'Не встановлено.'
+              ? t('updates.oxide.notInstalled')
               : oxide.updateAvailable
-                ? `Вийшла версія ${oxide.latest}, у тебе ${oxide.installed}.`
-                : `Версія ${oxide.installed ?? 'невідома'} — актуальна.`}
+                ? t('updates.oxide.new', { latest: String(oxide.latest), installed: String(oxide.installed) })
+                : oxide.installed !== null
+                  ? t('updates.oxide.current', { version: oxide.installed })
+                  : t('updates.oxide.currentUnknown')}
           </Row>
-          <Row label="Плагіни" ok={plugins.length === 0}>
+          <Row label={t('updates.plugins.label')} ok={plugins.length === 0}>
             {plugins.length === 0 ? (
-              'Оновлень немає.'
+              t('updates.plugins.none')
             ) : (
               <ul>
                 {plugins.map((p) => (
@@ -103,41 +111,43 @@ export function UpdatesCard() {
         {updates.applying && (
           <p className="mt-3 flex items-center gap-2 text-sm text-sky-200">
             <Dot tone="busy" />
-            {updates.stage ?? 'Підготовка'}…
+            {updates.stage ? msg(updates.stage) : t('updates.preparing')}…
           </p>
         )}
 
         {updates.available && !updates.applying && (
           <p className="mt-3 text-sm text-zinc-400">
-            {restartNeeded
-              ? 'Rust і Oxide оновлюються на зупиненому сервері: панель сама зупинить його зі збереженням і запустить знову. Плагіни оновлюються без перезапуску.'
-              : 'Плагіни оновлюються без перезапуску сервера.'}
+            {restartNeeded ? t('updates.card.restartNote') : t('updates.card.pluginsNote')}
           </p>
         )}
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
           {updates.available && (
             <Button variant="primary" disabled={working} onClick={updateAll}>
-              Оновити все
+              {t('updates.card.updateAll')}
             </Button>
           )}
           {restartNeeded && plugins.length > 0 && (
             <Button disabled={working} onClick={() => void call('/api/updates/apply', { rust: false, oxide: false, plugins: true })}>
-              Лише плагіни
+              {t('updates.card.pluginsOnly')}
             </Button>
           )}
           <Button disabled={working} onClick={() => void call('/api/updates/check')}>
-            {updates.checking ? 'Перевіряю…' : 'Перевірити зараз'}
+            {updates.checking ? t('updates.card.checking') : t('updates.card.check')}
           </Button>
           <span className="text-xs text-zinc-500">
-            {updates.checkedAt ? `Перевірено ${formatTime(updates.checkedAt)}` : 'Ще не перевіряли'} · панель перевіряє щогодини
+            {updates.checkedAt
+              ? t('updates.card.checked', { date: formatDateTime(updates.checkedAt) })
+              : t('updates.card.notChecked')}
+            {' · '}
+            {t('updates.card.hourly')}
           </span>
         </div>
 
         {updates.errors.length > 0 && (
           <ul className="mt-3 text-sm text-red-300">
             {updates.errors.map((e) => (
-              <li key={e}>{e}</li>
+              <li key={e.code + e.text}>{msg(e)}</li>
             ))}
           </ul>
         )}

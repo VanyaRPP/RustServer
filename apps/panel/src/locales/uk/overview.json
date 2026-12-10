@@ -1,0 +1,45 @@
+{
+  "overview.connecting": "Підключення до панелі…",
+
+  "overview.server.title": "Сервер Rust",
+  "overview.describe.notInstalled": "Файли сервера ще не завантажено. Знадобиться близько 6 ГБ на диску; час залежить від швидкості інтернету.",
+  "overview.describe.downloading": "Сервер завантажується через SteamCMD. Подробиці — у консолі.",
+  "overview.describe.stopped": "Сервер зупинено.",
+  "overview.describe.crashed": "Сервер несподівано завершив роботу о {time}. Подробиці — у консолі.",
+  "overview.describe.starting": "Сервер завантажується. Перший запуск генерує карту — це може зайняти 5–10 хвилин.",
+  "overview.describe.startingFor": "Сервер завантажується ({elapsed}). Перший запуск генерує карту — це може зайняти 5–10 хвилин.",
+  "overview.describe.running": "Сервер працює — можна заходити.",
+  "overview.describe.runningNoConsole": "Сервер працює. Підключаю консоль…",
+  "overview.describe.stopping": "Зберігаю світ і зупиняю сервер…",
+  "overview.describe.installingOxide": "Встановлюю Oxide. Подробиці — у консолі.",
+  "overview.importHint": "Маєш архів сервера від друга? <link>Імпортуй його</link> перед встановленням — тоді одразу підтягнуться його налаштування й плагіни.",
+
+  "overview.stats.players": "Гравці",
+  "overview.stats.joining": "ще {count} заходять",
+  "overview.stats.fps": "FPS сервера",
+  "overview.stats.uptime": "Працює",
+  "overview.stats.memory": "Пам’ять",
+  "overview.stats.memoryValue": "{gb} ГБ",
+
+  "overview.action.install": "Встановити сервер",
+  "overview.action.start": "Запустити",
+  "overview.action.update": "Оновити",
+  "overview.action.restart": "Перезапустити",
+  "overview.action.stop": "Зупинити",
+  "overview.confirm.restart": "Гравців онлайн: {count}. Перезапустити сервер?",
+  "overview.confirm.stop": "Гравців онлайн: {count}. Зупинити сервер?",
+
+  "overview.map.title": "Карта",
+  "overview.map.open": "Відкрити зображення повністю",
+  "overview.map.alt": "Карта сервера",
+  "overview.map.details": "Розмір {size} · сід {seed}",
+  "overview.map.captured": "З останнього запуску, {time}. Нову карту видно після запуску.",
+
+  "overview.connect.title": "Як підключитися",
+  "overview.connect.hint": "У грі натисни F1 і введи команду:",
+  "overview.connect.thisComputer": "Цей комп’ютер",
+  "overview.connect.remote": "Друзям поза твоєю мережею потрібен відкритий порт {port}/UDP на роутері або спільна VPN, наприклад Tailscale.",
+
+  "overview.panel.title": "Панель",
+  "overview.panel.version": "Версія {version} · Node.js {node}"
+}

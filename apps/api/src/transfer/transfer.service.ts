@@ -1,17 +1,12 @@
 import { existsSync } from 'node:fs';
 import { cp, lstat, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import {
-  BadRequestException,
-  ConflictException,
-  Injectable,
-  NotFoundException,
-  type OnModuleInit,
-} from '@nestjs/common';
+import { Injectable, type OnModuleInit } from '@nestjs/common';
 import type { ExportFile, ImportPreview, ImportResult, TransferManifest } from '@rust-panel/shared';
 import { PANEL_VERSION, paths } from '../config';
 import { ConsoleService } from '../console/console.service';
 import { createZip, extractZip } from '../lib/processes';
+import { badRequest, conflict, msg, notFound } from '../messages';
 import { OxideService } from '../oxide/oxide.service';
 import { PluginsService } from '../plugins/plugins.service';
 import { ServerService } from '../server/server.service';
@@ -42,7 +37,7 @@ function stamp(date = new Date()): string {
   );
 }
 
-/** ASCII bit of a server name for the file name ("Сервер друзів" gives nothing, hence the fallback). */
+/** ASCII bit of a server name for the file name (a name without Latin letters gives nothing, hence the fallback). */
 function slug(text: string): string {
   return (
     text
@@ -102,9 +97,9 @@ export class TransferService implements OnModuleInit {
   }
 
   exportPath(name: string): string {
-    if (!EXPORT_NAME_RE.test(name)) throw new BadRequestException('Некоректна назва архіву.');
+    if (!EXPORT_NAME_RE.test(name)) throw badRequest('transfer.badName');
     const file = path.join(paths.exports, name);
-    if (!existsSync(file)) throw new NotFoundException('Такого архіву немає.');
+    if (!existsSync(file)) throw notFound('transfer.notFound');
     return file;
   }
 
@@ -113,13 +108,13 @@ export class TransferService implements OnModuleInit {
   }
 
   async createExport(options: { world: boolean; admins: boolean }): Promise<ExportFile> {
-    if (this.server.isBusy()) throw new ConflictException('Зачекай, доки сервер закінчить поточну задачу.');
+    if (this.server.isBusy()) throw conflict('server.busyTask');
     const current = await this.settings.load();
-    if (!IDENTITY_RE.test(current.identity)) throw new ConflictException('Незвична папка збереження сервера.');
+    if (!IDENTITY_RE.test(current.identity)) throw conflict('transfer.badIdentity');
 
     if (options.world && this.server.isRunning()) {
       // Get what is in memory onto disk first.
-      this.log.write('panel', 'Експорт: зберігаю світ…');
+      this.log.write('panel', msg('transfer.savingWorld'));
       await this.server.runCommand('server.save', 60_000).catch(() => null);
     }
 
@@ -172,11 +167,7 @@ export class TransferService implements OnModuleInit {
       const zip = path.join(paths.exports, name);
       await createZip(zip, staging, await readdir(staging));
       const s = await stat(zip);
-      this.log.write(
-        'panel',
-        `Експорт готовий: ${name} (${(s.size / 1024 / 1024).toFixed(1)} МБ)` +
-          `${options.world ? ', зі світом' : ''}${options.admins ? ', з адмінами й банами' : ''}.`,
-      );
+      this.log.write('panel', msg('transfer.exported', { name, size: (s.size / 1024 / 1024).toFixed(1) }));
       return { name, size: s.size, createdAt: s.mtime.toISOString() };
     } finally {
       await rm(staging, { recursive: true, force: true });
@@ -197,7 +188,7 @@ export class TransferService implements OnModuleInit {
       await extractZip(uploadedZip, dir);
     } catch {
       await rm(dir, { recursive: true, force: true });
-      throw new BadRequestException('Це не схоже на архів панелі: не вдалося розпакувати.');
+      throw badRequest('transfer.notArchive');
     } finally {
       await rm(uploadedZip, { force: true });
     }
@@ -219,10 +210,10 @@ export class TransferService implements OnModuleInit {
    */
   async applyImport(id: string): Promise<ImportResult> {
     if (this.server.isActive() || this.server.isBusy()) {
-      throw new ConflictException('Спершу зупини сервер: імпорт замінює файли, з якими він працює.');
+      throw conflict('transfer.stopFirst');
     }
     const dir = this.stagedDir(id);
-    if (!existsSync(dir)) throw new NotFoundException('Цей імпорт уже застосовано або скасовано. Завантаж архів ще раз.');
+    if (!existsSync(dir)) throw notFound('transfer.gone');
     const manifest = await this.readManifest(dir);
 
     const backupName = `import-${stamp()}`;
@@ -283,15 +274,17 @@ export class TransferService implements OnModuleInit {
     const relBackup = path.relative(path.dirname(paths.backups), backup).split(path.sep).join('/');
     this.log.write(
       'panel',
-      `Імпортовано сервер «${manifest.server.hostname}»: ${manifest.plugins.length} плагінів` +
-        `${manifest.includes.world ? ', світ' : ''}${manifest.includes.admins ? ', адміни й бани' : ''}. ` +
-        `Замінене збережено в ${relBackup}.`,
+      msg('transfer.imported', {
+        hostname: manifest.server.hostname,
+        plugins: manifest.plugins.length,
+        backup: relBackup,
+      }),
     );
     return { backup: relBackup, serverInstalled: this.server.isInstalled(), installingOxide };
   }
 
   private stagedDir(id: string): string {
-    if (!IMPORT_ID_RE.test(id)) throw new BadRequestException('Некоректний імпорт.');
+    if (!IMPORT_ID_RE.test(id)) throw badRequest('transfer.badImport');
     return path.join(paths.imports, id);
   }
 
@@ -300,14 +293,14 @@ export class TransferService implements OnModuleInit {
     try {
       manifest = JSON.parse(await readFile(path.join(dir, 'manifest.json'), 'utf8')) as TransferManifest;
     } catch {
-      throw new BadRequestException('В архіві немає manifest.json — це не експорт панелі.');
+      throw badRequest('transfer.noManifest');
     }
-    if (manifest.format !== FORMAT) throw new BadRequestException('Це не експорт панелі.');
+    if (manifest.format !== FORMAT) throw badRequest('transfer.notExport');
     if (manifest.formatVersion > FORMAT_VERSION) {
-      throw new BadRequestException('Архів зроблено новішою версією панелі — онови панель.');
+      throw badRequest('transfer.newer');
     }
-    if (!existsSync(path.join(dir, 'settings.json'))) throw new BadRequestException('В архіві немає settings.json.');
-    if (!IDENTITY_RE.test(manifest.server?.identity ?? '')) throw new BadRequestException('Некоректна папка збереження в архіві.');
+    if (!existsSync(path.join(dir, 'settings.json'))) throw badRequest('transfer.noSettings');
+    if (!IDENTITY_RE.test(manifest.server?.identity ?? '')) throw badRequest('transfer.badArchiveIdentity');
     return manifest;
   }
 

@@ -21,19 +21,31 @@ export interface ServerInfo {
   entityCount: number;
 }
 
+/**
+ * Something the API says to people: a code from messages/en.json with its parameters, which the
+ * panel translates, plus the English text as a fallback.
+ */
+export interface Msg {
+  code: string;
+  params?: Record<string, string | number>;
+  text: string;
+}
+
 export type TaskKind = 'install' | 'update' | 'oxide';
 
 export interface TaskInfo {
   kind: TaskKind;
-  stage: string;
+  stage: Msg;
   /** 0–100, or null while SteamCMD has not reported progress yet. */
   progress: number | null;
 }
 
 export interface ConnectAddress {
-  /** Network adapter name, or a label such as "This computer". */
+  /** Network adapter name; empty for this computer itself. */
   name: string;
   address: string;
+  /** 127.0.0.1: works only on the computer the server runs on. */
+  local?: boolean;
 }
 
 export interface PanelStatus {
@@ -205,9 +217,9 @@ export interface UpdatesStatus {
   checking: boolean;
   /** "Update all" is running; `stage` says what it is doing. */
   applying: boolean;
-  stage: string | null;
+  stage: Msg | null;
   checkedAt: string | null;
-  errors: string[];
+  errors: Msg[];
   /** null when the server is not installed. */
   rust: RustUpdateInfo | null;
   /** null when Oxide is not installed. */
@@ -339,5 +351,9 @@ export interface ConsoleLine {
   id: number;
   ts: string;
   source: ConsoleSource;
+  /** The line as is; for the panel's own lines, the English wording of `code`. */
   text: string;
+  /** Set on the panel's own lines, so they can be shown in the viewer's language. */
+  code?: string;
+  params?: Record<string, string | number>;
 }

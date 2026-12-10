@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { PluginsOverview } from '@rust-panel/shared';
-import { errorMessage, get } from '@/lib/api';
+import { get } from '@/lib/api';
+import { useI18n } from '@/lib/i18n';
 import { usePanel } from '@/lib/panel';
 import { Catalog } from './Catalog';
 import { InstalledPlugins } from './InstalledPlugins';
@@ -13,6 +14,7 @@ import { Recommended } from './Recommended';
 const REFRESH_MS = 5000;
 
 export function Plugins() {
+  const { error: errorText } = useI18n();
   const { status } = usePanel();
   const [overview, setOverview] = useState<PluginsOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -22,9 +24,9 @@ export function Plugins() {
       setOverview(await get<PluginsOverview>('/api/plugins'));
       setError(null);
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorText(err));
     }
-  }, []);
+  }, [errorText]);
 
   useEffect(() => {
     void refresh();

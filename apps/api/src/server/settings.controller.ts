@@ -1,6 +1,7 @@
-import { BadRequestException, Body, Controller, Get, Put } from '@nestjs/common';
+import { Body, Controller, Get, Put } from '@nestjs/common';
 import type { EditableSettings, SaveSettingsResult, SettingsOverview } from '@rust-panel/shared';
 import { ConsoleService } from '../console/console.service';
+import { badRequest, msg } from '../messages';
 import { PanelConfigService } from '../settings/panel-config.service';
 import { EditableSettingsDto } from '../settings/settings.dto';
 import { SettingsService, type ServerSettings } from '../settings/settings.service';
@@ -32,7 +33,7 @@ export class SettingsController {
   /** Saves the settings. They apply the next time the server starts. */
   @Put()
   async save(@Body() body: EditableSettingsDto): Promise<SaveSettingsResult> {
-    if (body.port === body.rconPort) throw new BadRequestException('Порт гри і порт RCON мають бути різними.');
+    if (body.port === body.rconPort) throw badRequest('settings.samePorts');
 
     const before = await this.settings.load();
     const next: ServerSettings = { ...before, ...editable(body) };
@@ -41,16 +42,8 @@ export class SettingsController {
 
     const newWorld = before.seed !== next.seed || before.worldSize !== next.worldSize;
     const restartRequired = this.server.isActive();
-    this.log.write(
-      'panel',
-      [
-        'Налаштування збережено.',
-        newWorld ? `Нова карта: розмір ${next.worldSize}, сід ${next.seed}.` : '',
-        restartRequired ? 'Застосуються після перезапуску сервера.' : 'Застосуються під час наступного запуску.',
-      ]
-        .filter(Boolean)
-        .join(' '),
-    );
+    this.log.write('panel', msg(restartRequired ? 'settings.savedRestart' : 'settings.savedNextStart'));
+    if (newWorld) this.log.write('panel', msg('settings.newWorld', { size: next.worldSize, seed: next.seed }));
     return { newWorld, restartRequired };
   }
 }

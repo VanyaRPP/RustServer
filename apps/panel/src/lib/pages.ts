@@ -1,16 +1,19 @@
+import type { UiKey } from '@/locales';
+
 export interface PageInfo {
   href: string;
-  label: string;
+  /** The page's name, in the sidebar and as its heading. */
+  label: UiKey;
 }
 
 /** Sidebar order. */
 export const PAGES: readonly PageInfo[] = [
-  { href: '/', label: 'Огляд' },
-  { href: '/console', label: 'Консоль' },
-  { href: '/settings', label: 'Налаштування' },
-  { href: '/plugins', label: 'Плагіни' },
-  { href: '/players', label: 'Гравці' },
-  { href: '/transfer', label: 'Експорт / Імпорт' },
+  { href: '/', label: 'nav.overview' },
+  { href: '/console', label: 'nav.console' },
+  { href: '/settings', label: 'nav.settings' },
+  { href: '/plugins', label: 'nav.plugins' },
+  { href: '/players', label: 'nav.players' },
+  { href: '/transfer', label: 'nav.transfer' },
 ];
 
 /** The page for a pathname; the static export adds a trailing slash ("/console/"). */

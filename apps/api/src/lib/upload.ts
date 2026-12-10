@@ -4,8 +4,8 @@ import type { IncomingMessage } from 'node:http';
 import path from 'node:path';
 import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { PayloadTooLargeException } from '@nestjs/common';
 import { paths } from '../config';
+import { msg } from '../messages';
 
 /** Export archives are a few megabytes; a world with many players stays well under this. */
 export const MAX_UPLOAD_BYTES = 1024 * 1024 * 1024;
@@ -18,7 +18,8 @@ export async function saveUploadedZip(body: IncomingMessage): Promise<string> {
   const limit = new Transform({
     transform(chunk: Buffer, _encoding, callback) {
       received += chunk.length;
-      if (received > MAX_UPLOAD_BYTES) callback(new PayloadTooLargeException('Архів завеликий (до 1 ГБ).'));
+      // Outside Nest's handlers: Fastify turns `statusCode` into the response status.
+      if (received > MAX_UPLOAD_BYTES) callback(Object.assign(new Error(msg('transfer.tooLarge').text), { statusCode: 413 }));
       else callback(null, chunk);
     },
   });

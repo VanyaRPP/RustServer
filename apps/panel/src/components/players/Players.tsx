@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { PlayerRole, PlayersOverview } from '@rust-panel/shared';
-import { errorMessage, get } from '@/lib/api';
+import { get } from '@/lib/api';
+import { useI18n } from '@/lib/i18n';
 import { usePanel } from '@/lib/panel';
-import { Button, Card, formatDuration } from '../ui';
+import { Button, Card } from '../ui';
 import { PlayerActions, ROLE_LABEL } from './PlayerActions';
 
 const REFRESH_MS = 5000;
@@ -25,11 +26,13 @@ function Badge({ tone, children }: { tone: 'accent' | 'sky' | 'red' | 'zinc'; ch
 }
 
 function RoleBadge({ role }: { role: PlayerRole }) {
+  const { t } = useI18n();
   if (role === 'player') return null;
-  return <Badge tone={role === 'owner' ? 'accent' : 'sky'}>{ROLE_LABEL[role]}</Badge>;
+  return <Badge tone={role === 'owner' ? 'accent' : 'sky'}>{t(ROLE_LABEL[role])}</Badge>;
 }
 
 function Identity({ name, steamId, children }: { name: string; steamId: string; children?: ReactNode }) {
+  const { t } = useI18n();
   return (
     <div className="min-w-0">
       <p className="flex flex-wrap items-center gap-2">
@@ -41,7 +44,7 @@ function Identity({ name, steamId, children }: { name: string; steamId: string; 
         target="_blank"
         rel="noreferrer"
         className="font-mono text-xs text-zinc-500 hover:text-zinc-300 hover:underline"
-        title="Профіль у Steam"
+        title={t('players.steamProfile')}
       >
         {steamId}
       </a>
@@ -51,14 +54,13 @@ function Identity({ name, steamId, children }: { name: string; steamId: string; 
 
 /** Ban or give a role to someone by Steam ID, e.g. a friend who has not joined yet. */
 function ByIdForm({ onChanged }: { onChanged: () => void }) {
+  const { t } = useI18n();
   const [steamId, setSteamId] = useState('');
   const valid = STEAM_ID_RE.test(steamId.trim());
   return (
     <div className="mt-4 rounded-md border border-dashed border-zinc-700 p-3">
-      <p className="text-sm text-zinc-300">Гравець за Steam ID</p>
-      <p className="text-xs text-zinc-500">
-        Наприклад, щоб дати другові модератора ще до того, як він зайде. Steam ID — 17 цифр з його профілю.
-      </p>
+      <p className="text-sm text-zinc-300">{t('players.byId.title')}</p>
+      <p className="text-xs text-zinc-500">{t('players.byId.hint')}</p>
       <input
         value={steamId}
         onChange={(e) => setSteamId(e.target.value.replace(/\D/g, ''))}
@@ -86,6 +88,7 @@ function ByIdForm({ onChanged }: { onChanged: () => void }) {
 }
 
 export function Players() {
+  const { t, error: errorText, formatDateTime, duration } = useI18n();
   const { status } = usePanel();
   const [data, setData] = useState<PlayersOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -95,9 +98,9 @@ export function Players() {
       setData(await get<PlayersOverview>('/api/players'));
       setError(null);
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorText(err));
     }
-  }, []);
+  }, [errorText]);
 
   useEffect(() => {
     void refresh();
@@ -115,7 +118,7 @@ export function Players() {
   const banned = useMemo(() => new Set((data?.bans ?? []).map((b) => b.steamId)), [data]);
   const onlineIds = useMemo(() => new Set((data?.online ?? []).map((p) => p.steamId)), [data]);
 
-  if (!data) return <p className="text-sm text-zinc-400">{error ?? 'Завантаження…'}</p>;
+  if (!data) return <p className="text-sm text-zinc-400">{error ?? t('common.loading')}</p>;
 
   const roleOf = (steamId: string): PlayerRole => roles.get(steamId) ?? 'player';
   const offline = data.known.filter((p) => !onlineIds.has(p.steamId));
@@ -125,17 +128,16 @@ export function Players() {
       {error && <p className="text-sm text-red-300">{error}</p>}
       {!data.serverRunning && (
         <p className="rounded-md border border-zinc-800 bg-zinc-900 px-4 py-3 text-sm text-zinc-400">
-          Сервер не запущено. Бани й ролі можна змінювати й зараз — вони застосуються під час запуску. Кік і чат
-          доступні, коли сервер працює.
+          {t('players.serverStopped')}
         </p>
       )}
 
       {data.serverRunning && (
-        <Card title={`Онлайн · ${data.online?.length ?? 0}`}>
+        <Card title={t('players.online.title', { count: data.online?.length ?? 0 })}>
           {data.online === null ? (
-            <p className="text-sm text-zinc-400">Підключаю консоль сервера…</p>
+            <p className="text-sm text-zinc-400">{t('players.online.connecting')}</p>
           ) : data.online.length === 0 ? (
-            <p className="text-sm text-zinc-400">Зараз на сервері нікого немає.</p>
+            <p className="text-sm text-zinc-400">{t('players.online.empty')}</p>
           ) : (
             <ul className="divide-y divide-zinc-800">
               {data.online.map((p) => (
@@ -143,10 +145,14 @@ export function Players() {
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <Identity name={p.name} steamId={p.steamId}>
                       <RoleBadge role={roleOf(p.steamId)} />
-                      {p.muted && <Badge tone="zinc">Чат вимкнено</Badge>}
+                      {p.muted && <Badge tone="zinc">{t('players.online.muted')}</Badge>}
                     </Identity>
                     <p className="text-xs text-zinc-400 tabular-nums">
-                      {formatDuration(p.connectedSeconds)} у грі · пінг {p.ping} · здоров’я {Math.round(p.health)}
+                      {t('players.online.stats', {
+                        time: duration(p.connectedSeconds),
+                        ping: p.ping,
+                        health: Math.round(p.health),
+                      })}
                     </p>
                   </div>
                   <PlayerActions
@@ -164,18 +170,20 @@ export function Players() {
         </Card>
       )}
 
-      <Card title={`Бани · ${data.bans.length}`}>
+      <Card title={t('players.bans.title', { count: data.bans.length })}>
         {data.bans.length === 0 ? (
-          <p className="text-sm text-zinc-400">Банів немає.</p>
+          <p className="text-sm text-zinc-400">{t('players.bans.empty')}</p>
         ) : (
           <ul className="divide-y divide-zinc-800">
             {data.bans.map((b) => (
               <li key={b.steamId} className="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
-                <Identity name={b.name || 'Без імені'} steamId={b.steamId} />
+                <Identity name={b.name || t('players.noName')} steamId={b.steamId} />
                 <div className="text-right text-sm">
-                  <p className="text-zinc-300">{b.reason || 'Без причини'}</p>
+                  <p className="text-zinc-300">{b.reason || t('players.bans.noReason')}</p>
                   <p className="text-xs text-zinc-500">
-                    {b.expiresAt ? `до ${new Date(b.expiresAt).toLocaleString('uk-UA')}` : 'назавжди'}
+                    {b.expiresAt
+                      ? t('players.bans.until', { date: formatDateTime(b.expiresAt) })
+                      : t('players.bans.permanent')}
                   </p>
                 </div>
                 <PlayerActions steamId={b.steamId} online={false} muted={false} banned role={roleOf(b.steamId)} onChanged={refresh} />
@@ -185,18 +193,16 @@ export function Players() {
         )}
       </Card>
 
-      <Card title={`Адміністрація · ${data.staff.length}`}>
+      <Card title={t('players.staff.title', { count: data.staff.length })}>
         {data.staff.length === 0 ? (
-          <p className="text-sm text-zinc-400">
-            Ні власників, ні модераторів. Власник має всі адмінські команди в грі (F1), модератор — більшість.
-          </p>
+          <p className="text-sm text-zinc-400">{t('players.staff.empty')}</p>
         ) : (
           <ul className="divide-y divide-zinc-800">
             {data.staff.map((s) => (
               <li key={s.steamId} className="py-3 first:pt-0 last:pb-0">
-                <Identity name={s.name || 'Без імені'} steamId={s.steamId}>
+                <Identity name={s.name || t('players.noName')} steamId={s.steamId}>
                   <RoleBadge role={s.role} />
-                  {onlineIds.has(s.steamId) && <Badge tone="zinc">онлайн</Badge>}
+                  {onlineIds.has(s.steamId) && <Badge tone="zinc">{t('players.staff.online')}</Badge>}
                 </Identity>
                 <PlayerActions
                   steamId={s.steamId}
@@ -213,9 +219,9 @@ export function Players() {
         <ByIdForm onChanged={refresh} />
       </Card>
 
-      <Card title={`Інші відомі гравці · ${offline.length}`}>
+      <Card title={t('players.known.title', { count: offline.length })}>
         {offline.length === 0 ? (
-          <p className="text-sm text-zinc-400">Тут з’являться гравці, які заходили на сервер, коли їх немає онлайн.</p>
+          <p className="text-sm text-zinc-400">{t('players.known.empty')}</p>
         ) : (
           <ul className="divide-y divide-zinc-800">
             {offline.map((p) => (
@@ -223,9 +229,11 @@ export function Players() {
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <Identity name={p.name} steamId={p.steamId}>
                     <RoleBadge role={roleOf(p.steamId)} />
-                    {banned.has(p.steamId) && <Badge tone="red">Бан</Badge>}
+                    {banned.has(p.steamId) && <Badge tone="red">{t('players.known.banned')}</Badge>}
                   </Identity>
-                  <p className="text-xs text-zinc-400">Востаннє: {new Date(p.lastSeen).toLocaleString('uk-UA')}</p>
+                  <p className="text-xs text-zinc-400">
+                    {t('players.known.lastSeen', { date: formatDateTime(p.lastSeen) })}
+                  </p>
                 </div>
                 <PlayerActions
                   steamId={p.steamId}
@@ -241,12 +249,10 @@ export function Players() {
         )}
       </Card>
 
-      <p className="text-xs text-zinc-500">
-        Роль у грі діє одразу. Бани й ролі зберігаються у файлах сервера (cfg/bans.cfg і cfg/users.cfg).
-      </p>
+      <p className="text-xs text-zinc-500">{t('players.filesNote')}</p>
       {!data.serverRunning && data.known.length === 0 && (
         <Button className="justify-self-start" onClick={refresh}>
-          Оновити
+          {t('players.refresh')}
         </Button>
       )}
     </div>

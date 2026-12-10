@@ -1,43 +1,44 @@
 import { Transform } from 'class-transformer';
 import { IsInt, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
 import type { EditableSettings } from '@rust-panel/shared';
+import { code } from '../messages';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 
 export class EditableSettingsDto implements EditableSettings {
   @Transform(trim)
   @IsString()
-  @MinLength(1, { message: 'Назва сервера не може бути порожньою.' })
-  @MaxLength(64, { message: 'Назва сервера — до 64 символів.' })
+  @MinLength(1, { message: code('validation.hostnameEmpty') })
+  @MaxLength(64, { message: code('validation.hostnameLong') })
   hostname!: string;
 
   @Transform(trim)
   @IsString()
-  @MaxLength(1000, { message: 'Опис — до 1000 символів.' })
+  @MaxLength(1000, { message: code('validation.descriptionLong') })
   description!: string;
 
   @IsInt()
-  @Min(1, { message: 'Гравців має бути хоча б 1.' })
-  @Max(500, { message: 'Гравців — не більше 500.' })
+  @Min(1, { message: code('validation.playersMin') })
+  @Max(500, { message: code('validation.playersMax') })
   maxPlayers!: number;
 
   @IsInt()
-  @Min(1000, { message: 'Розмір карти — від 1000.' })
-  @Max(6000, { message: 'Розмір карти — до 6000.' })
+  @Min(1000, { message: code('validation.sizeMin') })
+  @Max(6000, { message: code('validation.sizeMax') })
   worldSize!: number;
 
   @IsInt()
-  @Min(1, { message: 'Сід — ціле число від 1.' })
-  @Max(2_147_483_647, { message: 'Сід — не більше 2147483647.' })
+  @Min(1, { message: code('validation.seedMin') })
+  @Max(2_147_483_647, { message: code('validation.seedMax') })
   seed!: number;
 
   @IsInt()
-  @Min(1024, { message: 'Порт гри — від 1024.' })
-  @Max(65535, { message: 'Порт гри — до 65535.' })
+  @Min(1024, { message: code('validation.portMin') })
+  @Max(65535, { message: code('validation.portMax') })
   port!: number;
 
   @IsInt()
-  @Min(1024, { message: 'Порт RCON — від 1024.' })
-  @Max(65535, { message: 'Порт RCON — до 65535.' })
+  @Min(1024, { message: code('validation.rconPortMin') })
+  @Max(65535, { message: code('validation.rconPortMax') })
   rconPort!: number;
 }

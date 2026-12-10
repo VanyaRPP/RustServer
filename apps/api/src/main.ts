@@ -2,13 +2,14 @@ import 'reflect-metadata';
 import { existsSync } from 'node:fs';
 import type { IncomingMessage } from 'node:http';
 import path from 'node:path';
-import { ValidationPipe } from '@nestjs/common';
+import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { AppModule } from './app.module';
 import { HOST, PORT, paths } from './config';
 import { PanelNotFoundFilter, rewriteNextSegmentUrl } from './lib/next-export';
 import { saveUploadedZip } from './lib/upload';
+import { badRequest, isMessageCode } from './messages';
 
 async function bootstrap() {
   const adapter = new FastifyAdapter({
@@ -32,8 +33,19 @@ async function bootstrap() {
     });
 
   app.setGlobalPrefix('api');
-  // transform: turns query strings into the DTO's types (page=2 → number).
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      // Turns query strings into the DTO's types (page=2 → number).
+      transform: true,
+      // Our DTOs put a message code in `message`; answer with it so the panel can translate.
+      exceptionFactory: (errors) => {
+        const first = errors.flatMap((error) => Object.values(error.constraints ?? {}))[0];
+        return isMessageCode(first) ? badRequest(first) : new BadRequestException(first ?? 'Invalid request.');
+      },
+    }),
+  );
   // Lets ServerService let go of the Rust server cleanly on Ctrl+C (the server keeps running).
   app.enableShutdownHooks();
 
@@ -44,7 +56,7 @@ async function bootstrap() {
   }
 
   await app.listen(PORT, HOST);
-  console.log(`Панель працює: http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}`);
+  console.log(`Rust Panel is running: http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}`);
 }
 
 void bootstrap();

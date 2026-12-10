@@ -2,11 +2,12 @@
   "name": "@rust-panel/shared",
   "version": "0.2.0",
   "private": true,
-  "description": "Типи, спільні для API і панелі. Лише типи: імпортувати через `import type`.",
+  "description": "Shared by the API and the panel: types (import with `import type`) and the API's message catalogs.",
   "types": "./src/index.ts",
   "exports": {
     ".": {
       "types": "./src/index.ts"
-    }
+    },
+    "./messages/*.json": "./messages/*.json"
   }
 }

@@ -1,0 +1,45 @@
+{
+  "overview.connecting": "Connecting to the panel…",
+
+  "overview.server.title": "Rust server",
+  "overview.describe.notInstalled": "The server files are not downloaded yet. They need about 6 GB of disk space; how long it takes depends on your connection.",
+  "overview.describe.downloading": "SteamCMD is downloading the server. See the console for details.",
+  "overview.describe.stopped": "The server is stopped.",
+  "overview.describe.crashed": "The server exited unexpectedly at {time}. See the console for details.",
+  "overview.describe.starting": "The server is loading. The first start generates the map, which can take 5–10 minutes.",
+  "overview.describe.startingFor": "The server is loading ({elapsed}). The first start generates the map, which can take 5–10 minutes.",
+  "overview.describe.running": "The server is running — you can join.",
+  "overview.describe.runningNoConsole": "The server is running. Connecting the console…",
+  "overview.describe.stopping": "Saving the world and stopping the server…",
+  "overview.describe.installingOxide": "Installing Oxide. See the console for details.",
+  "overview.importHint": "Got a server archive from a friend? <link>Import it</link> before installing, and its settings and plugins come along right away.",
+
+  "overview.stats.players": "Players",
+  "overview.stats.joining": "{count} more joining",
+  "overview.stats.fps": "Server FPS",
+  "overview.stats.uptime": "Uptime",
+  "overview.stats.memory": "Memory",
+  "overview.stats.memoryValue": "{gb} GB",
+
+  "overview.action.install": "Install the server",
+  "overview.action.start": "Start",
+  "overview.action.update": "Update",
+  "overview.action.restart": "Restart",
+  "overview.action.stop": "Stop",
+  "overview.confirm.restart": "Players online: {count}. Restart the server?",
+  "overview.confirm.stop": "Players online: {count}. Stop the server?",
+
+  "overview.map.title": "Map",
+  "overview.map.open": "Open the full image",
+  "overview.map.alt": "Server map",
+  "overview.map.details": "Size {size} · seed {seed}",
+  "overview.map.captured": "From the latest start, {time}. A new map shows up after the server starts.",
+
+  "overview.connect.title": "How to join",
+  "overview.connect.hint": "In the game press F1 and enter the command:",
+  "overview.connect.thisComputer": "This computer",
+  "overview.connect.remote": "Friends outside your network need port {port}/UDP open on your router, or a shared VPN such as Tailscale.",
+
+  "overview.panel.title": "Panel",
+  "overview.panel.version": "Version {version} · Node.js {node}"
+}

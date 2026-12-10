@@ -1,0 +1,11 @@
+{
+  "console.lines": "Строк в окне: {count}",
+  "console.clear": "Очистить окно",
+  "console.empty": "Пока пусто. Здесь будут появляться сообщения сервера и панели.",
+  "console.placeholder.ready": "Команда, например: say Привет всем",
+  "console.placeholder.connecting": "Подключаю консоль…",
+  "console.placeholder.offline": "Команды доступны, когда сервер работает",
+  "console.inputLabel": "Команда серверу",
+  "console.send": "Отправить",
+  "console.quick": "Быстрые команды:"
+}

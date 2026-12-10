@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Post, Put, Query } from '@nestjs/common';
 import type { MapPreview, RustMapsLimits } from '@rust-panel/shared';
 import { ConsoleService } from '../console/console.service';
+import { msg } from '../messages';
 import { PanelConfigService } from '../settings/panel-config.service';
 import { MapQueryDto, RustMapsKeyDto } from './maps.dto';
 import { RustMapsService } from './rustmaps.service';
@@ -35,14 +36,14 @@ export class MapsController {
   async setKey(@Body() body: RustMapsKeyDto): Promise<RustMapsLimits> {
     const limits = await this.rustmaps.limits(body.apiKey);
     await this.panelConfig.setRustMapsKey(body.apiKey);
-    this.log.write('panel', 'Ключ RustMaps збережено.');
+    this.log.write('panel', msg('maps.keySaved'));
     return limits;
   }
 
   @Delete('key')
   async removeKey() {
     await this.panelConfig.setRustMapsKey(null);
-    this.log.write('panel', 'Ключ RustMaps видалено.');
+    this.log.write('panel', msg('maps.keyRemoved'));
     return { ok: true };
   }
 }

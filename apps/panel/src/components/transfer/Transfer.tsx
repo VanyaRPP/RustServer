@@ -1,39 +1,49 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ExportFile, ImportPreview, ImportResult } from '@rust-panel/shared';
-import { del, errorMessage, get, post } from '@/lib/api';
+import type { ExportFile, ImportPreview, ImportResult, TransferManifest } from '@rust-panel/shared';
+import { ApiError, del, errorFrom, get, post } from '@/lib/api';
+import { useI18n, type I18n } from '@/lib/i18n';
 import { usePanel } from '@/lib/panel';
+import type { UiKey } from '@/locales';
 import { Button, Card } from '../ui';
 
-const formatSize = (bytes: number) =>
-  bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(0)} КБ` : `${(bytes / 1024 / 1024).toFixed(1)} МБ`;
-const formatTime = (iso: string) => new Date(iso).toLocaleString('uk-UA');
+const formatSize = (bytes: number, t: I18n['t']) =>
+  bytes < 1024 * 1024
+    ? t('transfer.size.kb', { size: (bytes / 1024).toFixed(0) })
+    : t('transfer.size.mb', { size: (bytes / 1024 / 1024).toFixed(1) });
 
-/** Uploads with progress (fetch cannot report upload progress). */
+/** The sentence listing what an import replaces: the world, admins and bans are optional parts of an archive. */
+function replacesKey(includes: TransferManifest['includes']): UiKey {
+  if (includes.world) return includes.admins ? 'transfer.import.replaces.all' : 'transfer.import.replaces.world';
+  return includes.admins ? 'transfer.import.replaces.admins' : 'transfer.import.replaces.basic';
+}
+
+/** Uploads with progress (fetch cannot report upload progress). Rejects with an ApiError, like the other calls. */
 function uploadZip(file: File, onProgress: (share: number) => void): Promise<ImportPreview> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', '/api/transfer/import');
     xhr.setRequestHeader('Content-Type', 'application/zip');
     xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
-    xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) return resolve(JSON.parse(xhr.responseText) as ImportPreview);
-      let message = `Помилка ${xhr.status}`;
-      try {
-        const data = JSON.parse(xhr.responseText) as { message?: string | string[] };
-        if (data.message) message = Array.isArray(data.message) ? data.message.join(' ') : data.message;
-      } catch {
-        // Keep the status code.
+    xhr.onload = async () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          return resolve(JSON.parse(xhr.responseText) as ImportPreview);
+        } catch {
+          // An answer that is not the API's (a proxy's page, say): report it rather than wait forever.
+          return reject(new ApiError('', xhr.status));
+        }
       }
-      reject(new Error(message));
+      reject(await errorFrom(xhr.status, () => JSON.parse(xhr.responseText)));
     };
-    xhr.onerror = () => reject(new Error('Панель не відповідає.'));
+    xhr.onerror = () => reject(new ApiError('', 0));
     xhr.send(file);
   });
 }
 
 function ExportCard() {
+  const { t, error: errorText, formatDateTime } = useI18n();
   const { status } = usePanel();
   const [files, setFiles] = useState<ExportFile[] | null>(null);
   const [world, setWorld] = useState(false);
@@ -45,9 +55,9 @@ function ExportCard() {
     try {
       setFiles(await get<ExportFile[]>('/api/transfer/exports'));
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorText(err));
     }
-  }, []);
+  }, [errorText]);
 
   useEffect(() => {
     void load();
@@ -60,7 +70,7 @@ function ExportCard() {
       await post<ExportFile>('/api/transfer/exports', { world, admins });
       await load();
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorText(err));
     } finally {
       setBusy(false);
     }
@@ -71,40 +81,36 @@ function ExportCard() {
       await del(`/api/transfer/exports/${encodeURIComponent(name)}`);
       await load();
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorText(err));
     }
   };
 
   const running = status?.server.state === 'running';
 
   return (
-    <Card title="Експорт для друга">
-      <p className="text-sm text-zinc-400">
-        Архів з налаштуваннями сервера і плагінами (з їхніми конфігами та даними — наприклад, лутом Better Loot).
-        Файли гри (5+ ГБ) у нього не потрапляють — панель друга завантажить їх сама. Пароль RCON і ключ RustMaps
-        теж лишаються у тебе.
-      </p>
+    <Card title={t('transfer.export.title')}>
+      <p className="text-sm text-zinc-400">{t('transfer.export.intro')}</p>
       <div className="mt-3 space-y-1.5 text-sm text-zinc-300">
         <label className="flex items-start gap-2">
           <input type="checkbox" className="mt-1" checked={world} onChange={(e) => setWorld(e.target.checked)} />
           <span>
-            Світ і прогрес гравців (будівлі, інвентарі, креслення)
+            {t('transfer.export.world')}
             <span className="block text-xs text-zinc-500">
-              Займає кілька мегабайт. Перенесеться, лише якщо у друга та сама версія Rust.
-              {running && ' Сервер працює — перед експортом панель збереже світ, але найнадійніше зупинити сервер.'}
+              {t('transfer.export.worldHint')}
+              {running && ` ${t('transfer.export.worldRunning')}`}
             </span>
           </span>
         </label>
         <label className="flex items-start gap-2">
           <input type="checkbox" className="mt-1" checked={admins} onChange={(e) => setAdmins(e.target.checked)} />
           <span>
-            Адміни й бани
-            <span className="block text-xs text-zinc-500">Власники, модератори і забанені гравці.</span>
+            {t('transfer.export.admins')}
+            <span className="block text-xs text-zinc-500">{t('transfer.export.adminsHint')}</span>
           </span>
         </label>
       </div>
       <Button className="mt-3" variant="primary" disabled={busy} onClick={() => void create()}>
-        {busy ? 'Створюю архів…' : 'Створити архів'}
+        {busy ? t('transfer.export.creating') : t('transfer.export.create')}
       </Button>
 
       {files && files.length > 0 && (
@@ -114,7 +120,7 @@ function ExportCard() {
               <div className="min-w-0">
                 <p className="font-mono text-xs break-all text-zinc-200">{f.name}</p>
                 <p className="text-xs text-zinc-500">
-                  {formatSize(f.size)} · {formatTime(f.createdAt)}
+                  {formatSize(f.size, t)} · {formatDateTime(f.createdAt)}
                 </p>
               </div>
               <div className="flex gap-1.5">
@@ -123,10 +129,10 @@ function ExportCard() {
                   download={f.name}
                   className="rounded-md bg-accent-500 px-2.5 py-1 text-sm font-medium text-white hover:bg-accent-400"
                 >
-                  Завантажити
+                  {t('transfer.export.download')}
                 </a>
                 <Button className="!px-2.5 !py-1" onClick={() => void remove(f.name)}>
-                  Видалити
+                  {t('common.delete')}
                 </Button>
               </div>
             </li>
@@ -139,6 +145,7 @@ function ExportCard() {
 }
 
 function ImportCard() {
+  const { t, plural, error: errorText, formatDateTime } = useI18n();
   const { status } = usePanel();
   const [progress, setProgress] = useState<number | null>(null);
   const [preview, setPreview] = useState<ImportPreview | null>(null);
@@ -159,7 +166,7 @@ function ImportCard() {
     try {
       setPreview(await uploadZip(file, setProgress));
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorText(err));
     } finally {
       setProgress(null);
       if (picker.current) picker.current.value = '';
@@ -174,7 +181,7 @@ function ImportCard() {
       setResult(await post<ImportResult>(`/api/transfer/import/${preview.id}/apply`));
       setPreview(null);
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorText(err));
     } finally {
       setBusy(false);
     }
@@ -186,13 +193,11 @@ function ImportCard() {
   };
 
   const m = preview?.manifest;
+  const yesNo = (value: boolean) => t(value ? 'transfer.import.yes' : 'transfer.import.no');
 
   return (
-    <Card title="Імпорт від друга">
-      <p className="text-sm text-zinc-400">
-        Завантаж архів, який зробив друг. Спершу панель покаже, що в ньому, і нічого не змінить, доки не натиснеш
-        «Застосувати».
-      </p>
+    <Card title={t('transfer.import.title')}>
+      <p className="text-sm text-zinc-400">{t('transfer.import.intro')}</p>
       <input
         ref={picker}
         type="file"
@@ -201,7 +206,9 @@ function ImportCard() {
         onChange={(e) => void pick(e.target.files?.[0])}
       />
       <Button className="mt-3" disabled={progress !== null || busy} onClick={() => picker.current?.click()}>
-        {progress !== null ? `Завантажую… ${Math.round(progress * 100)}%` : 'Вибрати архів'}
+        {progress !== null
+          ? t('transfer.import.uploading', { percent: Math.round(progress * 100) })
+          : t('transfer.import.choose')}
       </Button>
 
       {m && preview && (
@@ -209,46 +216,48 @@ function ImportCard() {
           <p className="font-medium text-zinc-100">{m.server.hostname}</p>
           <ul className="mt-1 space-y-0.5 text-zinc-400">
             <li>
-              Карта {m.server.worldSize}, сід {m.server.seed}, до {m.server.maxPlayers} гравців
+              {plural('transfer.import.map', m.server.maxPlayers, { size: m.server.worldSize, seed: m.server.seed })}
             </li>
             <li>
-              Плагіни:{' '}
-              {m.plugins.length ? m.plugins.map((p) => `${p.title}${p.version ? ` v${p.version}` : ''}`).join(', ') : 'немає'}
-              {m.oxide.wanted ? ' (на Oxide)' : ''}
+              {t(m.oxide.wanted ? 'transfer.import.pluginsOxide' : 'transfer.import.plugins', {
+                list: m.plugins.length
+                  ? m.plugins.map((p) => `${p.title}${p.version ? ` v${p.version}` : ''}`).join(', ')
+                  : t('transfer.import.noPlugins'),
+              })}
             </li>
             <li>
-              Світ: {m.includes.world ? 'так' : 'ні'} · адміни й бани: {m.includes.admins ? 'так' : 'ні'}
+              {t('transfer.import.includes', { world: yesNo(m.includes.world), admins: yesNo(m.includes.admins) })}
             </li>
             <li className="text-xs text-zinc-500">
-              Зроблено {formatTime(m.createdAt)}
-              {m.rustBuild ? `, збірка Rust ${m.rustBuild}` : ''}
+              {m.rustBuild
+                ? t('transfer.import.createdBuild', { date: formatDateTime(m.createdAt), build: m.rustBuild })
+                : t('transfer.import.created', { date: formatDateTime(m.createdAt) })}
             </li>
           </ul>
           <p className="mt-2 text-xs text-amber-200">
-            Імпорт замінить налаштування сервера, плагіни{m.includes.world ? ', світ' : ''}
-            {m.includes.admins ? ', адмінів і бани' : ''}. Усе замінене панель збереже в runtime/backups.
+            {t(replacesKey(m.includes))} {t('transfer.import.backupNote')}
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <Button variant="primary" disabled={busy || blocked} onClick={() => void apply()}>
-              {busy ? 'Застосовую…' : 'Застосувати'}
+              {busy ? t('transfer.import.applying') : t('transfer.import.apply')}
             </Button>
             <Button disabled={busy} onClick={() => void discard()}>
-              Скасувати
+              {t('common.cancel')}
             </Button>
-            {blocked && <span className="text-sm text-zinc-400">Спершу зупини сервер.</span>}
+            {blocked && <span className="text-sm text-zinc-400">{t('transfer.import.stopFirst')}</span>}
           </div>
         </div>
       )}
 
       {result && (
         <div className="mt-4 rounded-md border border-emerald-900 bg-emerald-950/30 p-3 text-sm text-emerald-200">
-          <p>Сервер імпортовано. Замінене збережено в {result.backup}.</p>
+          <p>{t('transfer.result.done', { backup: result.backup })}</p>
           <p className="mt-1 text-emerald-300/80">
             {!result.serverInstalled
-              ? 'Далі: на сторінці «Огляд» натисни «Встановити сервер» — панель завантажить Rust, а потім Oxide.'
+              ? t('transfer.result.install')
               : result.installingOxide
-                ? 'Зараз панель встановлює Oxide. Потім запусти сервер на «Огляді».'
-                : 'Запусти сервер на сторінці «Огляд».'}
+                ? t('transfer.result.oxide')
+                : t('transfer.result.start')}
           </p>
         </div>
       )}

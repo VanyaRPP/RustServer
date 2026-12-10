@@ -9,7 +9,7 @@
     "icons": "electron scripts/render-icon.cjs",
     "bundle": "node scripts/bundle.mjs",
     "start": "npm run bundle && electron .",
-    "dist": "npm run bundle && electron-builder --win portable --x64",
+    "dist": "npm run bundle && electron-builder --win portable --x64 --publish never",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "build": {

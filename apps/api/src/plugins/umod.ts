@@ -1,6 +1,6 @@
-import { BadGatewayException } from '@nestjs/common';
 import type { CatalogPage, CatalogPlugin } from '@rust-panel/shared';
 import { USER_AGENT } from '../config';
+import { badGateway } from '../messages';
 
 // The uMod catalog (umod.org): the JSON behind its search page and plugin pages.
 
@@ -39,9 +39,9 @@ async function fetchUmod(url: string): Promise<Response> {
   try {
     res = await fetch(url, { headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' } });
   } catch (err) {
-    throw new BadGatewayException(`uMod не відповідає: ${(err as Error).message}`);
+    throw badGateway('umod.unreachable', { error: (err as Error).message });
   }
-  if (!res.ok) throw new BadGatewayException(`uMod відповів помилкою ${res.status}.`);
+  if (!res.ok) throw badGateway('umod.status', { status: res.status });
   return res;
 }
 
@@ -103,11 +103,11 @@ export interface PluginDownload {
 export async function downloadPlugin(slug: string): Promise<PluginDownload> {
   const info = (await (await fetchUmod(`${UMOD}/plugins/${slug}.json`)).json()) as UmodPlugin;
   if (!info.games_detail?.some((g) => g.slug === 'rust')) {
-    throw new BadGatewayException('Цей плагін не для Rust.');
+    throw badGateway('umod.notRust');
   }
   const match = DOWNLOAD_RE.exec(info.download_url ?? '');
   if (!match || (info.distribution && info.distribution !== 'download')) {
-    throw new BadGatewayException('Цей плагін не можна встановити автоматично — завантаж його з uMod вручну.');
+    throw badGateway('umod.manualOnly');
   }
 
   const source = await (await fetchUmod(info.download_url!)).text();

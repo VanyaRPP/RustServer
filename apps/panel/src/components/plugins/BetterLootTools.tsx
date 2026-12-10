@@ -2,8 +2,9 @@
 
 import { useState } from 'react';
 import type { PluginFileContent, PluginToolResult } from '@rust-panel/shared';
-import { errorMessage, get, post } from '@/lib/api';
+import { get, post } from '@/lib/api';
 import { downloadText } from '@/lib/download';
+import { useI18n } from '@/lib/i18n';
 import { usePanel } from '@/lib/panel';
 import { Button } from '../ui';
 
@@ -17,6 +18,7 @@ const lootyCode = (text: string) => text.trim().replace(/^looty\s+/i, '');
 
 /** Better Loot: edit loot on looty.cc, apply it by code, back up and restore the loot files. */
 export function BetterLootTools({ ready }: { ready: boolean }) {
+  const { t, rich, error: errorText } = useI18n();
   const { lines } = usePanel();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
@@ -35,7 +37,7 @@ export function BetterLootTools({ ready }: { ready: boolean }) {
       setReply(result.output.trim());
       if (tool === 'looty-import') setCode('');
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorText(err));
       setSince(null);
     } finally {
       setBusy(false);
@@ -49,7 +51,7 @@ export function BetterLootTools({ ready }: { ready: boolean }) {
       const file = await get<PluginFileContent>(`/api/plugins/BetterLoot/file?path=${encodeURIComponent(LOOT_TABLES)}`);
       downloadText('LootTables.json', file.content);
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorText(err));
     } finally {
       setBusy(false);
     }
@@ -62,29 +64,26 @@ export function BetterLootTools({ ready }: { ready: boolean }) {
 
   return (
     <div className="rounded-md border border-zinc-800 bg-zinc-950/40 p-3">
-      <p className="text-sm text-zinc-300">Лут — у редакторі Looty</p>
+      <p className="text-sm text-zinc-300">{t('tools.betterLoot.title')}</p>
       <ol className="mt-1 list-decimal space-y-1 pl-5 text-xs text-zinc-400">
         <li>
-          Завантаж лут свого сервера кнопкою нижче. У{' '}
-          <a href={LOOTY_URL} target="_blank" rel="noreferrer" className="text-accent-400 hover:underline">
-            looty.cc/betterloot
-          </a>{' '}
-          натисни Upload → Upload file і вибери цей файл.
+          {rich('tools.betterLoot.step.download', {
+            link: (text) => (
+              <a href={LOOTY_URL} target="_blank" rel="noreferrer" className="text-accent-400 hover:underline">
+                {text}
+              </a>
+            ),
+          })}
         </li>
-        <li>Відредагуй лут у Looty.</li>
-        <li>
-          Натисни в Looty Share і встав сюди отриманий код (можна разом зі словом «looty») — сервер сам завантажить і
-          застосує лут. Або натисни Download і імпортуй файл у «Файли плагіна» нижче.
-        </li>
+        <li>{t('tools.betterLoot.step.edit')}</li>
+        <li>{t('tools.betterLoot.step.apply')}</li>
       </ol>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <Button className="!px-2.5 !py-1" disabled={busy} onClick={() => void exportForLooty()}>
-          Завантажити LootTables.json для Looty
+          {t('tools.betterLoot.download')}
         </Button>
-        <span className="text-xs text-zinc-500">
-          Код Looty працює лише в один бік — з Looty на сервер. Створює його сам Looty, коли ділишся налаштуваннями.
-        </span>
+        <span className="text-xs text-zinc-500">{t('tools.betterLoot.codeNote')}</span>
       </div>
 
       <form
@@ -97,38 +96,36 @@ export function BetterLootTools({ ready }: { ready: boolean }) {
         <input
           value={code}
           onChange={(e) => setCode(e.target.value)}
-          placeholder="looty Ab12Cd34Ef або просто код"
-          aria-label="Код з Looty"
+          placeholder={t('tools.betterLoot.codePlaceholder')}
+          aria-label={t('tools.betterLoot.codeLabel')}
           maxLength={110}
           disabled={!ready}
           className="min-w-0 flex-1 rounded-md border border-zinc-700 bg-zinc-950 px-3 py-1.5 font-mono text-sm placeholder:text-zinc-500 focus:border-accent-500 focus:outline-none disabled:opacity-60"
         />
         <Button type="submit" variant="primary" disabled={!ready || busy || !codeReady}>
-          Застосувати
+          {t('tools.betterLoot.apply')}
         </Button>
       </form>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <Button className="!px-2.5 !py-1" disabled={!ready || busy} onClick={() => void run('backup')}>
-          Резервна копія луту
+          {t('tools.betterLoot.backup')}
         </Button>
         <Button
           className="!px-2.5 !py-1"
           disabled={!ready || busy}
           onClick={() => {
-            if (window.confirm('Повернути лут з останньої резервної копії Better Loot? Поточні таблиці буде замінено.')) {
+            if (window.confirm(t('tools.betterLoot.restoreConfirm'))) {
               void run('restore');
             }
           }}
         >
-          Відновити з копії
+          {t('tools.betterLoot.restore')}
         </Button>
-        <span className="text-xs text-zinc-500">Better Loot тримає одну копію (*.json.bak), кожна нова її замінює.</span>
+        <span className="text-xs text-zinc-500">{t('tools.betterLoot.backupNote')}</span>
       </div>
 
-      {!ready && (
-        <p className="mt-2 text-xs text-amber-200">Ці дії виконуються на запущеному сервері з завантаженим Better Loot.</p>
-      )}
+      {!ready && <p className="mt-2 text-xs text-amber-200">{t('tools.betterLoot.notReady')}</p>}
       {error && <p className="mt-2 text-sm text-red-300">{error}</p>}
       {(showReply || output.length > 0) && (
         <div className="mt-2 rounded bg-black/40 p-2 font-mono text-xs leading-5 text-zinc-300">

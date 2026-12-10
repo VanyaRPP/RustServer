@@ -1,8 +1,9 @@
 import { createReadStream } from 'node:fs';
-import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Param, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Req, Res } from '@nestjs/common';
 import { IsBoolean, IsOptional } from 'class-validator';
 import type { ExportFile, ImportPreview, ImportResult } from '@rust-panel/shared';
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { badRequest } from '../messages';
 import { TransferService } from './transfer.service';
 
 export class ExportDto {
@@ -50,7 +51,7 @@ export class TransferController {
   @HttpCode(200)
   upload(@Req() req: FastifyRequest): Promise<ImportPreview> {
     const uploaded = (req.body as { uploadedFile?: string } | undefined)?.uploadedFile;
-    if (!uploaded) throw new BadRequestException('Надішли архів .zip (Content-Type: application/zip).');
+    if (!uploaded) throw badRequest('transfer.sendZip');
     return this.transfer.stageImport(uploaded);
   }
 

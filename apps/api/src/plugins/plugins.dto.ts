@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import { IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
+import { code } from '../messages';
 import { SLUG_RE } from './umod';
 
 export class CatalogQueryDto {
@@ -18,7 +19,7 @@ export class CatalogQueryDto {
 
 export class InstallPluginDto {
   @IsString()
-  @Matches(SLUG_RE, { message: 'Некоректна назва плагіна.' })
+  @Matches(SLUG_RE, { message: code('plugins.badName') })
   slug!: string;
 }
 
@@ -35,7 +36,7 @@ export class SaveFileDto {
 
   /** Loot tables can be several megabytes. */
   @IsString()
-  @MaxLength(30_000_000, { message: 'Файл завеликий (до 30 МБ).' })
+  @MaxLength(30_000_000, { message: code('plugins.fileTooLarge') })
   content!: string;
 }
 

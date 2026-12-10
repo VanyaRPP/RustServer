@@ -1,0 +1,35 @@
+{
+  "recommended.title": "Рекомендовані плагіни",
+  "recommended.intro": "Плагіни, з якими новий сервер швидко стає зручним. Кожен встановлюється з uMod одним кліком; для деяких у панелі є власні інструменти.",
+  "recommended.installGroup": "Встановити всі ({count})",
+  "recommended.installed": "Встановлено",
+  "recommended.installedVersion": "Встановлено · v{version}",
+  "recommended.inPanel": "У панелі: {text}",
+  "recommended.configure": "Налаштувати",
+  "recommended.oxideFirst": "Спершу встанови Oxide (вище).",
+
+  "recommended.access.players.note": "Для гравців нічого не робить, доки їм не видано право.",
+  "recommended.access.players.grant": "Видати всім гравцям",
+  "recommended.access.admins.note": "Адміни зможуть користуватися, коли отримають право.",
+  "recommended.access.admins.grant": "Видати адмінам",
+  "recommended.access.granting": "Видаю…",
+  "recommended.access.granted": "Видано.",
+
+  "recommended.group.loot": "Лут і стаки",
+  "recommended.group.players": "Зручність для гравців",
+  "recommended.group.rules": "Правила гри",
+  "recommended.group.admins": "Адмінам",
+
+  "recommended.betterLoot.summary": "Свій лут у ящиках, бочках, у NPC і за місії, а також швидкість добування ресурсів.",
+  "recommended.betterLoot.inPanel": "застосування налаштувань з редактора Looty за кодом, резервні копії луту.",
+  "recommended.stackSize.summary": "Більші стаки предметів: для всього одразу, для категорій чи окремих предметів.",
+  "recommended.stackSize.inPanel": "множники стаків з прикладами «було → стане».",
+  "recommended.nteleportation.summary": "Телепорти: /sethome і /home, щоб повертатися на базу, /tpr — до друга.",
+  "recommended.removerTool.summary": "/remove — прибирати власні будівлі та предмети й повертати ресурси.",
+  "recommended.furnaceSplitter.summary": "Сам ділить руду порівну між слотами печі.",
+  "recommended.noDecay.summary": "Вимикає або сповільнює гниття будівель — зручно, коли граєте рідко.",
+  "recommended.instantCraft.summary": "Миттєвий крафт предметів.",
+  "recommended.vanish.summary": "/vanish — невидимість для адміна, щоб непомітно спостерігати за гравцями.",
+  "recommended.adminRadar.summary": "/radar показує адміну гравців, схованки й предмети крізь стіни.",
+  "recommended.deathNotes.summary": "Повідомлення в чаті про кожну смерть: хто, кого, чим і з якої відстані."
+}

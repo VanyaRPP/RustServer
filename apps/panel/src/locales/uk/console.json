@@ -1,0 +1,11 @@
+{
+  "console.lines": "Рядків у вікні: {count}",
+  "console.clear": "Очистити вікно",
+  "console.empty": "Поки що порожньо. Тут з’являтимуться повідомлення сервера й панелі.",
+  "console.placeholder.ready": "Команда, наприклад: say Привіт усім",
+  "console.placeholder.connecting": "Підключаю консоль…",
+  "console.placeholder.offline": "Команди доступні, коли сервер працює",
+  "console.inputLabel": "Команда серверу",
+  "console.send": "Надіслати",
+  "console.quick": "Швидкі команди:"
+}

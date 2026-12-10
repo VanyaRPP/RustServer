@@ -3,6 +3,7 @@
 import { memo, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import type { ConsoleLine } from '@rust-panel/shared';
 import { post } from '@/lib/api';
+import { useI18n } from '@/lib/i18n';
 import { usePanel } from '@/lib/panel';
 import { Button } from './ui';
 
@@ -26,16 +27,18 @@ function lineColor(line: ConsoleLine): string {
 }
 
 const Line = memo(function Line({ line }: { line: ConsoleLine }) {
-  const time = new Date(line.ts).toLocaleTimeString('uk-UA', { hour12: false });
+  const { msg, formatTime } = useI18n();
   return (
     <div className={`break-words whitespace-pre-wrap ${lineColor(line)}`}>
-      <span className="mr-2 text-zinc-600 select-none">{time}</span>
-      {line.text}
+      <span className="mr-2 text-zinc-600 select-none">{formatTime(line.ts)}</span>
+      {/* The panel's own lines carry a message code; server output is shown as is. */}
+      {line.code ? msg({ code: line.code, params: line.params, text: line.text }) : line.text}
     </div>
   );
 });
 
 function CommandInput({ enabled, placeholder }: { enabled: boolean; placeholder: string }) {
+  const { t, error: errorText } = useI18n();
   const [value, setValue] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,7 +56,7 @@ function CommandInput({ enabled, placeholder }: { enabled: boolean; placeholder:
       position.current = -1;
       setValue('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(errorText(err));
     } finally {
       setBusy(false);
       inputRef.current?.focus();
@@ -91,17 +94,17 @@ function CommandInput({ enabled, placeholder }: { enabled: boolean; placeholder:
           disabled={!enabled}
           readOnly={busy}
           placeholder={placeholder}
-          aria-label="Команда серверу"
+          aria-label={t('console.inputLabel')}
           autoComplete="off"
           spellCheck={false}
           className="min-w-0 flex-1 rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm placeholder:text-zinc-500 focus:border-accent-500 focus:outline-none disabled:opacity-60"
         />
         <Button type="submit" variant="primary" disabled={!enabled || busy || !value.trim()}>
-          Надіслати
+          {t('console.send')}
         </Button>
       </form>
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <span className="text-xs text-zinc-500">Швидкі команди:</span>
+        <span className="text-xs text-zinc-500">{t('console.quick')}</span>
         {QUICK_COMMANDS.map((command) => (
           <button
             key={command}
@@ -120,6 +123,7 @@ function CommandInput({ enabled, placeholder }: { enabled: boolean; placeholder:
 }
 
 export function Console() {
+  const { t } = useI18n();
   const { lines, status, clearLines } = usePanel();
   const boxRef = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);
@@ -140,20 +144,20 @@ export function Console() {
   const placeholder =
     server?.state === 'running'
       ? server.rconConnected
-        ? 'Команда, наприклад: say Привіт усім'
-        : 'Підключаю консоль…'
-      : 'Команди доступні, коли сервер працює';
+        ? t('console.placeholder.ready')
+        : t('console.placeholder.connecting')
+      : t('console.placeholder.offline');
 
   return (
     <div className="max-w-5xl">
       <div className="mb-2 flex items-center justify-between">
-        <p className="text-sm text-zinc-400">Останні {lines.length} рядків</p>
+        <p className="text-sm text-zinc-400">{t('console.lines', { count: lines.length })}</p>
         <button
           type="button"
           onClick={clearLines}
           className="rounded px-2 py-1 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
         >
-          Очистити вікно
+          {t('console.clear')}
         </button>
       </div>
       <div
@@ -164,7 +168,7 @@ export function Console() {
         className="h-[55vh] overflow-y-auto rounded-lg border border-zinc-800 bg-black/50 p-3 font-mono text-xs leading-5 md:h-[calc(100dvh-17rem)]"
       >
         {lines.length === 0 ? (
-          <p className="text-zinc-500">Поки що порожньо. Тут з’являтимуться повідомлення сервера й панелі.</p>
+          <p className="text-zinc-500">{t('console.empty')}</p>
         ) : (
           lines.map((line) => <Line key={line.id} line={line} />)
         )}

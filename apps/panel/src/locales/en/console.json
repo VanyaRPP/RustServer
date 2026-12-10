@@ -1,0 +1,11 @@
+{
+  "console.lines": "Lines shown: {count}",
+  "console.clear": "Clear the window",
+  "console.empty": "Nothing yet. Messages from the server and the panel will appear here.",
+  "console.placeholder.ready": "A command, for example: say Hello everyone",
+  "console.placeholder.connecting": "Connecting the console…",
+  "console.placeholder.offline": "Commands work while the server is running",
+  "console.inputLabel": "Server command",
+  "console.send": "Send",
+  "console.quick": "Quick commands:"
+}

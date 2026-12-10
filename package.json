@@ -2,7 +2,7 @@
   "name": "rust-panel",
   "version": "0.2.0",
   "private": true,
-  "description": "Локальна веб-панель для керування сервером Rust",
+  "description": "A local control panel for a Rust game server",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -16,7 +16,8 @@
     "start": "npm run start -w @rust-panel/api",
     "desktop": "npm run build && npm run start -w @rust-panel/desktop",
     "desktop:dist": "npm run build && npm run dist -w @rust-panel/desktop",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "release:version": "node scripts/set-version.mjs"
   },
   "devDependencies": {
     "concurrently": "^10.1.0",

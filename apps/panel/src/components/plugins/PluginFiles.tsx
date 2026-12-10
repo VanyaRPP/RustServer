@@ -2,17 +2,18 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PluginFile, PluginFileContent, SaveFileResult } from '@rust-panel/shared';
-import { errorMessage, get, put } from '@/lib/api';
+import { get, put } from '@/lib/api';
 import { downloadText } from '@/lib/download';
+import { useI18n, type I18n } from '@/lib/i18n';
 import { Button } from '../ui';
 import { FileEditor, MAX_EDIT_BYTES, savedNotice } from './FileEditor';
 
 const basename = (p: string) => p.slice(p.lastIndexOf('/') + 1);
 
-function formatSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} Б`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} КБ`;
-  return `${(bytes / 1024 / 1024).toFixed(1)} МБ`;
+function formatSize(t: I18n['t'], bytes: number): string {
+  if (bytes < 1024) return `${bytes} ${t('plugins.files.unit.b')}`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} ${t('plugins.files.unit.kb')}`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} ${t('plugins.files.unit.mb')}`;
 }
 
 /**
@@ -28,6 +29,7 @@ function importTarget(name: string, fileName: string, files: PluginFile[]): stri
 
 /** A plugin's config and data files: edit, export (download) and import (upload). */
 export function PluginFiles({ name }: { name: string }) {
+  const { t, error: errorText, formatDateTime } = useI18n();
   const [files, setFiles] = useState<PluginFile[] | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -39,9 +41,9 @@ export function PluginFiles({ name }: { name: string }) {
     try {
       setFiles(await get<PluginFile[]>(`/api/plugins/${name}/files`));
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorText(err));
     }
-  }, [name]);
+  }, [name, errorText]);
 
   useEffect(() => {
     void load();
@@ -53,7 +55,7 @@ export function PluginFiles({ name }: { name: string }) {
       const file = await get<PluginFileContent>(`/api/plugins/${name}/file?path=${encodeURIComponent(path)}`);
       downloadText(basename(path), file.content);
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorText(err));
     }
   };
 
@@ -69,14 +71,14 @@ export function PluginFiles({ name }: { name: string }) {
         try {
           JSON.parse(content);
         } catch (err) {
-          throw new Error(`${file.name}: це не коректний JSON (${errorMessage(err)})`);
+          throw new Error(t('plugins.files.invalidJson', { file: file.name, error: errorText(err) }));
         }
         const target = importTarget(name, file.name, files);
         const result = await put<SaveFileResult>(`/api/plugins/${name}/file`, { path: target, content });
-        done.push(`${file.name} → ${target}. ${savedNotice(result)}`);
+        done.push(`${file.name} → ${target}. ${savedNotice(t, result)}`);
       }
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorText(err));
     } finally {
       if (done.length) setNotice(done.join(' '));
       setBusy(false);
@@ -88,7 +90,7 @@ export function PluginFiles({ name }: { name: string }) {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-zinc-300">Файли плагіна</p>
+        <p className="text-sm text-zinc-300">{t('plugins.files.title')}</p>
         <div className="flex items-center gap-2">
           <input
             ref={picker}
@@ -99,21 +101,16 @@ export function PluginFiles({ name }: { name: string }) {
             onChange={(e) => void importFiles(e.target.files)}
           />
           <Button className="!px-2.5 !py-1" disabled={busy || !files} onClick={() => picker.current?.click()}>
-            {busy ? 'Імпортую…' : 'Імпортувати файли'}
+            {busy ? t('plugins.files.importing') : t('plugins.files.import')}
           </Button>
         </div>
       </div>
-      <p className="mt-1 text-xs text-zinc-500">
-        Імпорт замінює файл з такою ж назвою (або кладе його в data/{name}/). Попередня версія зберігається в
-        runtime/backups.
-      </p>
+      <p className="mt-1 text-xs text-zinc-500">{t('plugins.files.importHint', { name })}</p>
 
       {files === null ? (
-        <p className="mt-2 text-sm text-zinc-400">{error ?? 'Завантаження…'}</p>
+        <p className="mt-2 text-sm text-zinc-400">{error ?? t('common.loading')}</p>
       ) : files.length === 0 ? (
-        <p className="mt-2 text-sm text-zinc-400">
-          Файлів ще немає. Плагін створює їх під час першого завантаження на запущеному сервері.
-        </p>
+        <p className="mt-2 text-sm text-zinc-400">{t('plugins.files.empty')}</p>
       ) : (
         <ul className="mt-2 divide-y divide-zinc-800 rounded-md border border-zinc-800">
           {files.map((f) => (
@@ -122,21 +119,20 @@ export function PluginFiles({ name }: { name: string }) {
                 <div className="min-w-0">
                   <p className="font-mono text-xs break-all text-zinc-200">{f.path}</p>
                   <p className="text-xs text-zinc-500">
-                    {f.kind === 'config' ? 'Налаштування' : 'Дані'} · {formatSize(f.size)} ·{' '}
-                    {new Date(f.modifiedAt).toLocaleString('uk-UA')}
+                    {t(`plugins.files.kind.${f.kind}`)} · {formatSize(t, f.size)} · {formatDateTime(f.modifiedAt)}
                   </p>
                 </div>
                 <div className="flex shrink-0 gap-1.5">
                   <Button
                     className="!px-2.5 !py-1"
                     disabled={busy || f.size > MAX_EDIT_BYTES}
-                    title={f.size > MAX_EDIT_BYTES ? 'Файл завеликий для редагування тут — експортуй його' : undefined}
+                    title={f.size > MAX_EDIT_BYTES ? t('plugins.files.tooLarge') : undefined}
                     onClick={() => setEditing(editing === f.path ? null : f.path)}
                   >
-                    {editing === f.path ? 'Сховати' : 'Редагувати'}
+                    {editing === f.path ? t('plugins.files.hide') : t('plugins.files.edit')}
                   </Button>
                   <Button className="!px-2.5 !py-1" disabled={busy} onClick={() => void exportFile(f.path)}>
-                    Експорт
+                    {t('plugins.files.export')}
                   </Button>
                 </div>
               </div>

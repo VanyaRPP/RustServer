@@ -3,20 +3,44 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { useI18n } from '@/lib/i18n';
 import { PAGES, pageForPath } from '@/lib/pages';
 import { usePanel } from '@/lib/panel';
-import { Dot, STATE_LABEL } from './ui';
+import { LANGS, type Lang } from '@/locales';
+import { Dot, STATE_TONE } from './ui';
 import { UpdatesBanner } from './updates/UpdatesBanner';
+
+function LanguageSelect() {
+  const { lang, setLang, t } = useI18n();
+  return (
+    <select
+      value={lang}
+      onChange={(event) => setLang(event.target.value as Lang)}
+      aria-label={t('shell.language')}
+      className="rounded-md border border-zinc-700 bg-zinc-950 px-2 py-1 text-xs text-zinc-300 focus:border-accent-500 focus:outline-none"
+    >
+      {LANGS.map((l) => (
+        <option key={l.code} value={l.code}>
+          {l.name}
+        </option>
+      ))}
+    </select>
+  );
+}
 
 /** Sidebar, connection banner and page heading around every page. */
 export function Shell({ children }: { children: ReactNode }) {
   const page = pageForPath(usePathname());
   const { connected, status } = usePanel();
-  const state = status ? STATE_LABEL[status.server.state] : null;
+  const { t } = useI18n();
+  const state = status?.server.state;
+  const title = page ? t(page.label) : null;
 
   return (
     <div className="flex min-h-full flex-col md:flex-row">
-      <aside className="border-b border-zinc-800 bg-zinc-900 md:w-60 md:shrink-0 md:border-r md:border-b-0">
+      {/* React moves <title> into <head>; it follows the page and the chosen language. */}
+      <title>{title ? `${title} · Rust Panel` : 'Rust Panel'}</title>
+      <aside className="flex flex-col border-b border-zinc-800 bg-zinc-900 md:w-60 md:shrink-0 md:border-r md:border-b-0">
         <div className="flex items-center justify-between gap-2 px-4 py-4 md:block">
           <div className="flex items-center gap-2">
             <span className="h-3 w-3 rounded-sm bg-accent-500" aria-hidden="true" />
@@ -24,10 +48,13 @@ export function Shell({ children }: { children: ReactNode }) {
           </div>
           {state && (
             <p className="flex items-center gap-2 text-xs text-zinc-400 md:mt-3">
-              <Dot tone={state.tone} />
-              Сервер: {state.text.toLowerCase()}
+              <Dot tone={STATE_TONE[state]} />
+              {t('shell.serverState', { state: t(`state.${state}`).toLowerCase() })}
             </p>
           )}
+          <div className="md:hidden">
+            <LanguageSelect />
+          </div>
         </div>
         <nav className="flex gap-1 overflow-x-auto px-2 pb-2 md:flex-col md:pb-4">
           {PAGES.map((p) => {
@@ -44,21 +71,24 @@ export function Shell({ children }: { children: ReactNode }) {
                     : 'text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-100')
                 }
               >
-                {p.label}
+                {t(p.label)}
               </Link>
             );
           })}
         </nav>
+        <div className="mt-auto hidden px-4 pb-4 md:block">
+          <LanguageSelect />
+        </div>
       </aside>
 
       <main className="min-w-0 flex-1 px-4 py-6 md:px-8 md:py-8">
         {!connected && status && (
           <p className="mb-4 rounded-md border border-amber-900 bg-amber-950/40 px-4 py-2 text-sm text-amber-200">
-            Немає зв’язку з панеллю. Перепідключаюся…
+            {t('shell.disconnected')}
           </p>
         )}
         <UpdatesBanner />
-        {page && <h1 className="mb-6 text-xl font-semibold">{page.label}</h1>}
+        {title && <h1 className="mb-6 text-xl font-semibold">{title}</h1>}
         {children}
       </main>
     </div>

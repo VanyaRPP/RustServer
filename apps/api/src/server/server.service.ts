@@ -1,17 +1,11 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import {
-  BadRequestException,
-  ConflictException,
-  Injectable,
-  InternalServerErrorException,
-  type OnApplicationShutdown,
-  type OnModuleInit,
-} from '@nestjs/common';
-import type { CurrentMap, PanelStatus, ServerInfo, ServerState, TaskInfo, TaskKind } from '@rust-panel/shared';
+import { Injectable, type OnApplicationShutdown, type OnModuleInit } from '@nestjs/common';
+import type { CurrentMap, Msg, PanelStatus, ServerInfo, ServerState, TaskInfo, TaskKind } from '@rust-panel/shared';
 import { PANEL_VERSION, paths } from '../config';
 import { ConsoleService } from '../console/console.service';
+import { badRequest, conflict, errorMsg, errorText, msg, PanelException } from '../messages';
 import { LogDeduper } from '../lib/log-dedupe';
 import { LogTail } from '../lib/log-tail';
 import { isAlive, isRustProcess, killTree, lanAddresses } from '../lib/processes';
@@ -27,8 +21,6 @@ const ALIVE_INTERVAL_MS = 3_000;
 
 /** Rust uploads a render of each new world to Facepunch and logs the public link. */
 const MAP_IMAGE_RE = /Image uploaded to backend: (https:\/\/files\.facepunch\.com\/\S+?\.(?:jpe?g|png|webp))(?:\s|$)/;
-
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 function parseServerInfo(raw: string): ServerInfo | null {
   try {
@@ -115,7 +107,7 @@ export class ServerService implements OnModuleInit, OnApplicationShutdown {
     const pid = await this.readPidFile();
     if (pid === null) return;
     if (await isRustProcess(pid)) {
-      this.log.write('panel', `Знайдено запущений сервер (PID ${pid}), підключаюся до нього.`);
+      this.log.write('panel', msg('server.attached', { pid }));
       // Without a log there is nothing to wait for, so assume it is up.
       this.state = existsSync(paths.rustLog) ? 'starting' : 'running';
       this.beginRun(pid, null);
@@ -149,7 +141,7 @@ export class ServerService implements OnModuleInit, OnApplicationShutdown {
       task: this.task,
       connect: {
         port: this.settings?.port ?? 28015,
-        addresses: [{ name: 'Цей комп’ютер', address: '127.0.0.1' }, ...lanAddresses()],
+        addresses: [{ name: '', address: '127.0.0.1', local: true }, ...lanAddresses()],
       },
     };
   }
@@ -157,7 +149,7 @@ export class ServerService implements OnModuleInit, OnApplicationShutdown {
   /** Installs the server, or updates it if it is already installed. */
   async update(): Promise<void> {
     if (this.state !== 'stopped' && this.state !== 'not_installed') {
-      throw new ConflictException('Спершу зупини сервер.');
+      throw conflict('server.stopFirst');
     }
     const kind = this.state === 'not_installed' ? 'install' : 'update';
     this.beginTask(kind, kind === 'install' ? 'installing' : 'updating');
@@ -167,11 +159,7 @@ export class ServerService implements OnModuleInit, OnApplicationShutdown {
   /** Installs (or reinstalls) Oxide over the server files. */
   async installOxide(): Promise<void> {
     if (this.state !== 'stopped') {
-      throw new ConflictException(
-        this.state === 'not_installed'
-          ? 'Спершу встанови сервер.'
-          : 'Зупини сервер, щоб встановити Oxide: він замінює файли, які сервер тримає відкритими.',
-      );
+      throw conflict(this.state === 'not_installed' ? 'server.installFirst' : 'oxide.stopFirst');
     }
     this.beginTask('oxide', 'updating');
     this.taskRun = this.runTask(() => this.installOxideFiles());
@@ -228,9 +216,7 @@ export class ServerService implements OnModuleInit, OnApplicationShutdown {
 
   async start(): Promise<void> {
     if (this.state !== 'stopped') {
-      throw new ConflictException(
-        this.state === 'not_installed' ? 'Спершу встанови сервер.' : 'Сервер уже працює або зайнятий.',
-      );
+      throw conflict(this.state === 'not_installed' ? 'server.installFirst' : 'server.busyOrRunning');
     }
     this.state = 'starting';
     try {
@@ -248,60 +234,57 @@ export class ServerService implements OnModuleInit, OnApplicationShutdown {
         child.once('spawn', resolve);
         child.once('error', reject);
       });
-      child.on('error', (err) => this.log.write('panel', `Помилка процесу сервера: ${err.message}`));
+      child.on('error', (err) => this.log.write('panel', msg('server.processError', { error: err.message })));
       child.unref();
 
       const pid = child.pid!;
       await writeFile(paths.pidFile, String(pid));
-      this.log.write(
-        'panel',
-        `Сервер запускається (PID ${pid}). Перший запуск генерує карту — це може зайняти 5–10 хвилин.`,
-      );
+      this.log.write('panel', msg('server.starting', { pid }));
       this.beginRun(pid, child);
       this.log.statusChanged();
     } catch (err) {
       this.state = 'stopped';
       this.log.statusChanged();
-      throw new InternalServerErrorException(`Не вдалося запустити сервер: ${errorText(err)}`);
+      throw new PanelException(500, 'server.startFailed', { error: errorText(err) });
     }
   }
 
   async stop(): Promise<void> {
     if ((this.state !== 'running' && this.state !== 'starting') || this.pid === null) {
-      throw new ConflictException('Сервер не запущено.');
+      throw conflict('server.notRunning');
     }
     const pid = this.pid;
     this.stopRequested = true;
     this.setState('stopping');
 
     if (this.rcon?.connected) {
-      this.log.write('panel', 'Зберігаю світ і зупиняю сервер…');
+      this.log.write('panel', msg('server.stopping'));
       try {
         await this.rcon.command('server.save', 60_000);
       } catch (err) {
-        this.log.write('panel', `Збереження не підтверджено: ${errorText(err)}`);
+        this.log.write('panel', msg('server.saveUnconfirmed', { error: errorText(err) }));
       }
       this.rcon?.send('quit');
       this.stopTimer = setTimeout(() => {
-        this.log.write('panel', 'Сервер не зупинився за 2 хвилини — завершую процес примусово.');
+        this.log.write('panel', msg('server.forceKill'));
         void killTree(pid);
       }, STOP_TIMEOUT_MS);
     } else {
-      this.log.write('panel', 'Консоль сервера ще не підключена — завершую процес без збереження.');
+      this.log.write('panel', msg('server.killNoSave'));
       await killTree(pid);
     }
   }
 
   async restart(): Promise<void> {
-    if (this.state !== 'running') throw new ConflictException('Сервер не запущено.');
+    if (this.state !== 'running') throw conflict('server.notRunning');
     this.restartAfterStop = true;
     await this.stop();
   }
 
   async command(text: string): Promise<void> {
     const command = text.trim();
-    if (!command) throw new BadRequestException('Порожня команда.');
-    if (!this.rcon?.connected) throw new ConflictException('Консоль ще не підключена до сервера.');
+    if (!command) throw badRequest('console.emptyCommand');
+    if (!this.rcon?.connected) throw conflict('console.notConnected');
 
     this.log.write('command', `> ${command}`);
     try {
@@ -310,13 +293,13 @@ export class ServerService implements OnModuleInit, OnApplicationShutdown {
         if (line.trim()) this.log.write('reply', line);
       }
     } catch (err) {
-      this.log.write('panel', `Команда не виконалась: ${errorText(err)}`);
+      this.log.write('panel', msg('console.commandFailed', { error: errorText(err) }));
     }
   }
 
   private beginTask(kind: TaskKind, state: ServerState): void {
     this.state = state;
-    this.task = { kind, stage: 'Підготовка', progress: null };
+    this.task = { kind, stage: msg('stage.preparing'), progress: null };
     this.log.statusChanged();
   }
 
@@ -325,7 +308,7 @@ export class ServerService implements OnModuleInit, OnApplicationShutdown {
     try {
       await work();
     } catch (err) {
-      this.log.write('panel', `Помилка: ${errorText(err)}`);
+      this.log.write('panel', errorMsg(err));
     } finally {
       this.task = null;
       this.state = existsSync(paths.rustExe) ? 'stopped' : 'not_installed';
@@ -334,39 +317,36 @@ export class ServerService implements OnModuleInit, OnApplicationShutdown {
   }
 
   private async updateRust(kind: 'install' | 'update'): Promise<void> {
-    await this.steamcmd.ensureInstalled((text) => this.log.write('panel', text));
-    this.setTask('Підключення до Steam', null);
-    this.log.write(
-      'panel',
-      kind === 'install' ? 'Встановлюю сервер Rust через SteamCMD…' : 'Оновлюю сервер Rust через SteamCMD…',
-    );
+    await this.steamcmd.ensureInstalled((message) => this.log.write('panel', message));
+    this.setTask(msg('stage.steamConnecting'), null);
+    this.log.write('panel', msg(kind === 'install' ? 'server.installing' : 'server.updating'));
 
     const onLine = (text: string) => this.log.write('steamcmd', text);
-    const onProgress = (stage: string, progress: number | null) => this.setTask(stage, progress);
+    const onProgress = (stage: Msg, progress: number | null) => this.setTask(stage, progress);
     let result = await this.steamcmd.updateRust(onLine, onProgress);
     if (result === 'failed') {
       // The first run of SteamCMD updates itself and sometimes exits before the job.
-      this.log.write('panel', 'SteamCMD не підтвердив успіх — пробую ще раз…');
+      this.log.write('panel', msg('steam.retry'));
       result = await this.steamcmd.updateRust(onLine, onProgress);
     }
     if (result === 'failed') {
-      this.log.write('panel', 'Не вдалося встановити сервер. Подробиці — у рядках SteamCMD вище.');
+      this.log.write('panel', msg('server.installFailed'));
       return;
     }
-    this.log.write('panel', kind === 'install' ? 'Сервер встановлено.' : 'Сервер оновлено.');
+    this.log.write('panel', msg(kind === 'install' ? 'server.installed' : 'server.updated'));
 
     // New server files replace Oxide's patched ones, so put Oxide back.
     if (result === 'installed' && (await this.oxide.isWanted())) {
-      this.task = { kind: 'oxide', stage: 'Підготовка', progress: null };
+      this.task = { kind: 'oxide', stage: msg('stage.preparing'), progress: null };
       this.log.statusChanged();
-      this.log.write('panel', 'Оновлення Rust затерло Oxide — встановлюю його знову…');
+      this.log.write('panel', msg('oxide.reinstalling'));
       await this.installOxideFiles();
     }
   }
 
   private async installOxideFiles(): Promise<void> {
     await this.oxide.install(
-      (text) => this.log.write('panel', text),
+      (message) => this.log.write('panel', message),
       (stage) => this.setTask(stage, null),
     );
   }
@@ -404,7 +384,7 @@ export class ServerService implements OnModuleInit, OnApplicationShutdown {
 
     if (this.state === 'starting' && text.includes('Server startup complete')) {
       this.setState('running');
-      this.log.write('panel', 'Сервер готовий — можна заходити.');
+      this.log.write('panel', msg('server.ready'));
       void this.ensureRcon();
     }
   }
@@ -432,14 +412,14 @@ export class ServerService implements OnModuleInit, OnApplicationShutdown {
     this.state = existsSync(paths.rustExe) ? 'stopped' : 'not_installed';
     this.log.write(
       'panel',
-      expected ? 'Сервер зупинено.' : `Сервер несподівано завершив роботу${code !== null ? ` (код ${code})` : ''}.`,
+      expected ? msg('server.stopped') : code !== null ? msg('server.crashedCode', { code }) : msg('server.crashed'),
     );
     this.log.statusChanged();
 
     if (this.restartAfterStop) {
       this.restartAfterStop = false;
       if (expected) {
-        this.start().catch((err) => this.log.write('panel', errorText(err)));
+        this.start().catch((err) => this.log.write('panel', errorMsg(err)));
       }
     }
   }
@@ -449,7 +429,7 @@ export class ServerService implements OnModuleInit, OnApplicationShutdown {
     this.rconConnecting = true;
     const { rconPort, rconPassword } = this.settings;
     const client = new RconClient(`ws://127.0.0.1:${rconPort}/${encodeURIComponent(rconPassword)}`, () => {
-      if (this.state === 'running') this.log.write('panel', "Зв'язок із консоллю сервера втрачено, перепідключаюся…");
+      if (this.state === 'running') this.log.write('panel', msg('console.lost'));
       this.log.statusChanged();
     });
     try {
@@ -460,7 +440,7 @@ export class ServerService implements OnModuleInit, OnApplicationShutdown {
       }
       this.rcon?.close();
       this.rcon = client;
-      this.log.write('panel', 'Консоль підключено до сервера (RCON).');
+      this.log.write('panel', msg('console.connected'));
       this.log.statusChanged();
       void this.refreshInfo();
     } catch {
@@ -483,10 +463,10 @@ export class ServerService implements OnModuleInit, OnApplicationShutdown {
     }
   }
 
-  private setTask(stage: string, progress: number | null): void {
+  private setTask(stage: Msg, progress: number | null): void {
     if (!this.task) return;
     const changed =
-      stage !== this.task.stage ||
+      stage.text !== this.task.stage.text ||
       (progress === null) !== (this.task.progress === null) ||
       Math.floor((progress ?? 0) * 2) !== Math.floor((this.task.progress ?? 0) * 2);
     this.task = { ...this.task, stage, progress };
@@ -511,7 +491,7 @@ export class ServerService implements OnModuleInit, OnApplicationShutdown {
       };
       const timer = setTimeout(() => {
         cleanup();
-        reject(new Error('сервер не відповів вчасно'));
+        reject(new Error('the server did not respond in time'));
       }, timeoutMs);
       const cleanup = () => {
         clearTimeout(timer);

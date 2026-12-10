@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import type { CatalogPage, CatalogPlugin } from '@rust-panel/shared';
-import { errorMessage, get, post } from '@/lib/api';
+import { get, post } from '@/lib/api';
+import { useI18n } from '@/lib/i18n';
 import { Button, Card } from '../ui';
 
 const SEARCH_DELAY_MS = 400;
@@ -27,6 +28,7 @@ function CatalogRow({
   canInstall: boolean;
   onInstalled: () => void;
 }) {
+  const { t, error: errorText } = useI18n();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const installed = installedVersion !== undefined;
@@ -39,19 +41,19 @@ function CatalogRow({
       await post('/api/plugins/install', { slug: plugin.slug });
       onInstalled();
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorText(err));
     } finally {
       setBusy(false);
     }
   };
 
   const label = busy
-    ? 'Встановлюю…'
+    ? t('common.installing')
     : upToDate
-      ? 'Встановлено'
+      ? t('plugins.catalog.installed')
       : installed
-        ? `Оновити до v${plugin.version}`
-        : 'Встановити';
+        ? t('plugins.catalog.updateTo', { version: plugin.version })
+        : t('common.install');
 
   return (
     <li className="flex gap-3 py-3 first:pt-0 last:pb-0">
@@ -67,9 +69,9 @@ function CatalogRow({
           <span className="text-sm text-zinc-400">v{plugin.version}</span>
         </p>
         <p className="text-xs text-zinc-500">
-          {plugin.author} · {plugin.downloads} завантажень ·{' '}
+          {plugin.author} · {t('plugins.catalog.downloads', { count: plugin.downloads })} ·{' '}
           <a href={plugin.url} target="_blank" rel="noreferrer" className="text-zinc-400 underline hover:text-zinc-200">
-            сторінка на uMod
+            {t('plugins.catalog.umodPage')}
           </a>
         </p>
         <p className="mt-1 line-clamp-2 text-sm text-zinc-400">{plugin.description}</p>
@@ -94,6 +96,7 @@ export function Catalog({
   oxideInstalled: boolean;
   onInstalled: () => void;
 }) {
+  const { t, error: errorText } = useI18n();
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<CatalogPage | null>(null);
@@ -110,36 +113,34 @@ export function Catalog({
     const params = new URLSearchParams({ q: search, page: String(page) });
     get<CatalogPage>(`/api/plugins/catalog?${params}`)
       .then((data) => alive && setResult(data))
-      .catch((err) => alive && setError(errorMessage(err)))
+      .catch((err) => alive && setError(errorText(err)))
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
     };
-  }, [search, page]);
+  }, [search, page, errorText]);
 
   return (
-    <Card title="Каталог uMod">
+    <Card title={t('plugins.catalog.title')}>
       <input
         type="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="Пошук плагінів, наприклад: gather, kits, teleport"
-        aria-label="Пошук плагінів"
+        placeholder={t('plugins.catalog.searchPlaceholder')}
+        aria-label={t('plugins.catalog.searchLabel')}
         maxLength={100}
         className="w-full rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm placeholder:text-zinc-500 focus:border-accent-500 focus:outline-none"
       />
       <p className="mt-2 text-xs text-zinc-500">
-        {oxideInstalled
-          ? 'Плагіни — це код, який виконується на твоєму сервері. Став ті, яким довіряєш.'
-          : 'Щоб ставити плагіни, спершу встанови Oxide.'}
+        {oxideInstalled ? t('plugins.catalog.trustNote') : t('plugins.catalog.needOxide')}
       </p>
 
       {error && <p className="mt-3 text-sm text-red-300">{error}</p>}
-      {!result && loading && <p className="mt-3 text-sm text-zinc-400">Шукаю…</p>}
+      {!result && loading && <p className="mt-3 text-sm text-zinc-400">{t('plugins.catalog.searching')}</p>}
       {result && (
         <>
           {result.items.length === 0 ? (
-            <p className="mt-3 text-sm text-zinc-400">Нічого не знайдено.</p>
+            <p className="mt-3 text-sm text-zinc-400">{t('plugins.catalog.nothingFound')}</p>
           ) : (
             <ul className={`mt-4 divide-y divide-zinc-800 transition-opacity ${loading ? 'opacity-60' : ''}`}>
               {result.items.map((plugin) => (
@@ -156,13 +157,13 @@ export function Catalog({
           {result.lastPage > 1 && (
             <div className="mt-4 flex items-center justify-between gap-2">
               <Button disabled={loading || page <= 1} onClick={() => setPage((p) => p - 1)}>
-                Попередня
+                {t('plugins.catalog.previous')}
               </Button>
               <span className="text-sm text-zinc-400">
-                Сторінка {result.page} з {result.lastPage} · знайдено {result.total}
+                {t('plugins.catalog.pageInfo', { page: result.page, lastPage: result.lastPage, total: result.total })}
               </span>
               <Button disabled={loading || page >= result.lastPage} onClick={() => setPage((p) => p + 1)}>
-                Наступна
+                {t('plugins.catalog.next')}
               </Button>
             </div>
           )}

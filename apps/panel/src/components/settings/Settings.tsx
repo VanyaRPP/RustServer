@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { EditableSettings, SaveSettingsResult, SettingsOverview } from '@rust-panel/shared';
-import { errorMessage, get, post, put } from '@/lib/api';
+import { get, post, put } from '@/lib/api';
+import { useI18n } from '@/lib/i18n';
 import { usePanel } from '@/lib/panel';
 import { Button, Card } from '../ui';
 import { MapPreviewCard } from './MapPreviewCard';
@@ -70,6 +71,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
 }
 
 export function Settings() {
+  const { t, error: errorText } = useI18n();
   const { status } = usePanel();
   const [overview, setOverview] = useState<SettingsOverview | null>(null);
   const [form, setForm] = useState<Form | null>(null);
@@ -83,9 +85,9 @@ export function Settings() {
       setOverview(data);
       setForm((current) => current ?? toForm(data.server));
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorText(err));
     }
-  }, []);
+  }, [errorText]);
 
   useEffect(() => {
     void load();
@@ -95,7 +97,7 @@ export function Settings() {
   const previewSeed = useDebounced(form ? intIn(form.seed, 1, 2_147_483_647) : null, PREVIEW_DELAY_MS);
 
   if (!overview || !form) {
-    return <p className="text-sm text-zinc-400">{error ?? 'Завантаження налаштувань…'}</p>;
+    return <p className="text-sm text-zinc-400">{error ?? t('settings.form.loading')}</p>;
   }
 
   const saved = toForm(overview.server);
@@ -108,7 +110,7 @@ export function Settings() {
   };
 
   const save = async () => {
-    if (newWorld && !window.confirm('Новий сід або розмір — це новий світ: побудови на карті зникнуть. Зберегти?')) {
+    if (newWorld && !window.confirm(t('settings.form.confirmNewWorld'))) {
       return;
     }
     setBusy(true);
@@ -120,7 +122,7 @@ export function Settings() {
       setForm(toForm(values));
       setResult(outcome);
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorText(err));
     } finally {
       setBusy(false);
     }
@@ -131,7 +133,7 @@ export function Settings() {
       await post('/api/server/restart');
       setResult(null);
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorText(err));
     }
   };
 
@@ -140,12 +142,12 @@ export function Settings() {
   return (
     <div className="grid max-w-6xl items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
       <div className="grid gap-4">
-        <Card title="Сервер">
+        <Card title={t('settings.server.title')}>
           <div className="grid gap-4">
-            <Field label="Назва" hint="Так сервер видно в списку серверів у грі.">
+            <Field label={t('settings.server.name')} hint={t('settings.server.nameHint')}>
               <input className={inputClass} value={form.hostname} maxLength={64} onChange={(e) => set('hostname')(e.target.value)} />
             </Field>
-            <Field label="Опис">
+            <Field label={t('settings.server.description')}>
               <textarea
                 className={inputClass}
                 rows={3}
@@ -154,7 +156,7 @@ export function Settings() {
                 onChange={(e) => set('description')(e.target.value)}
               />
             </Field>
-            <Field label="Максимум гравців">
+            <Field label={t('settings.server.maxPlayers')}>
               <input
                 className={`${inputClass} max-w-32`}
                 inputMode="numeric"
@@ -165,9 +167,9 @@ export function Settings() {
           </div>
         </Card>
 
-        <Card title="Карта">
+        <Card title={t('settings.map.title')}>
           <div className="grid gap-4">
-            <Field label="Розмір" hint="Для компанії з 2–10 гравців підходить 2500–3500. Більша карта — довший запуск і більше пам’яті.">
+            <Field label={t('settings.map.size')} hint={t('settings.map.sizeHint')}>
               <div className="flex flex-wrap items-center gap-2">
                 <input
                   className={`${inputClass} max-w-32`}
@@ -189,7 +191,7 @@ export function Settings() {
                 ))}
               </div>
             </Field>
-            <Field label="Сід" hint="Число, з якого гра генерує карту. Однаковий сід і розмір дають однакову карту.">
+            <Field label={t('settings.map.seed')} hint={t('settings.map.seedHint')}>
               <div className="flex gap-2">
                 <input
                   className={`${inputClass} max-w-48`}
@@ -197,24 +199,23 @@ export function Settings() {
                   value={form.seed}
                   onChange={(e) => set('seed')(e.target.value)}
                 />
-                <Button onClick={() => set('seed')(String(randomSeed()))}>Випадковий</Button>
+                <Button onClick={() => set('seed')(String(randomSeed()))}>{t('settings.map.randomSeed')}</Button>
               </div>
             </Field>
             {newWorld && (
               <p className="rounded-md border border-amber-900 bg-amber-950/40 px-3 py-2 text-sm text-amber-200">
-                Новий сід або розмір — це новий світ: побудови й речі на карті зникнуть, вивчені креслення лишаться.
-                Старе збереження залишається на диску, тож до попереднього сіду можна повернутися.
+                {t('settings.map.newWorldWarning')}
               </p>
             )}
           </div>
         </Card>
 
-        <Card title="Мережа">
+        <Card title={t('settings.network.title')}>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Порт гри (UDP)" hint="Його відкривають на роутері для друзів поза мережею.">
+            <Field label={t('settings.network.gamePort')} hint={t('settings.network.gamePortHint')}>
               <input className={inputClass} inputMode="numeric" value={form.port} onChange={(e) => set('port')(e.target.value)} />
             </Field>
-            <Field label="Порт RCON (TCP)" hint="Через нього працює консоль панелі.">
+            <Field label={t('settings.network.rconPort')} hint={t('settings.network.rconPortHint')}>
               <input
                 className={inputClass}
                 inputMode="numeric"
@@ -231,18 +232,17 @@ export function Settings() {
 
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="primary" disabled={busy || !dirty} onClick={save}>
-            {busy ? 'Зберігаю…' : 'Зберегти'}
+            {busy ? t('common.saving') : t('common.save')}
           </Button>
           <Button disabled={busy || !dirty} onClick={() => setForm(saved)}>
-            Скасувати зміни
+            {t('settings.form.discard')}
           </Button>
           {result && (
             <span className="text-sm text-emerald-300">
-              Збережено.{' '}
-              {result.restartRequired ? 'Застосується після перезапуску сервера.' : 'Застосується під час наступного запуску.'}
+              {result.restartRequired ? t('settings.form.savedRestart') : t('settings.form.savedNextStart')}
             </span>
           )}
-          {result?.restartRequired && running && <Button onClick={restart}>Перезапустити зараз</Button>}
+          {result?.restartRequired && running && <Button onClick={restart}>{t('settings.form.restartNow')}</Button>}
         </div>
         {error && <p className="text-sm text-red-300">{error}</p>}
       </div>

@@ -1,8 +1,9 @@
 import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { code } from '../messages';
 
 export class ConsoleCommandDto {
   @IsString()
-  @IsNotEmpty({ message: 'Порожня команда.' })
-  @MaxLength(1000, { message: 'Команда задовга (до 1000 символів).' })
+  @IsNotEmpty({ message: code('console.emptyCommand') })
+  @MaxLength(1000, { message: code('console.commandTooLong') })
   command!: string;
 }

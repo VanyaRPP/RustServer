@@ -2,29 +2,41 @@
 
 import { useEffect, useState } from 'react';
 import type { MapBiomes, MapDetails, MapPreview } from '@rust-panel/shared';
-import { errorMessage, get, post } from '@/lib/api';
+import { get, post } from '@/lib/api';
+import { useI18n, type I18n } from '@/lib/i18n';
+import type { UiKey } from '@/locales';
 import { Button, Card, Dot } from '../ui';
 import { RustMapsKeyForm } from './RustMapsKey';
 
 const POLL_MS = 10_000;
 
-const STATE_TEXT: Record<string, string> = {
-  InQueue: 'у черзі',
-  Generating: 'генерує карту',
-  Processing: 'малює зображення',
-  Uploading: 'публікує карту',
-  Cancelled: 'генерацію скасовано',
+const STATE_TEXT: Record<string, UiKey> = {
+  InQueue: 'settings.mapPreview.state.inQueue',
+  Generating: 'settings.mapPreview.state.generating',
+  Processing: 'settings.mapPreview.state.processing',
+  Uploading: 'settings.mapPreview.state.uploading',
+  Cancelled: 'settings.mapPreview.state.cancelled',
 };
 
-const BIOMES: { key: keyof MapBiomes; label: string; color: string }[] = [
-  { key: 'forest', label: 'Ліс', color: 'bg-emerald-600' },
-  { key: 'snow', label: 'Сніг', color: 'bg-zinc-200' },
-  { key: 'desert', label: 'Пустеля', color: 'bg-amber-400' },
-  { key: 'tundra', label: 'Тундра', color: 'bg-lime-800' },
-  { key: 'jungle', label: 'Джунглі', color: 'bg-green-400' },
+/** What RustMaps is doing with the map; a state without a text of its own is shown as RustMaps names it. */
+function progressText(t: I18n['t'], state: string, queuePosition: number | null): string {
+  const key: UiKey | undefined = STATE_TEXT[state];
+  const text = key ? t(key) : t('settings.mapPreview.state.other', { state });
+  return queuePosition
+    ? t('settings.mapPreview.progressQueued', { state: text, position: queuePosition })
+    : t('settings.mapPreview.progress', { state: text });
+}
+
+const BIOMES: { key: keyof MapBiomes; label: UiKey; color: string }[] = [
+  { key: 'forest', label: 'settings.mapPreview.biome.forest', color: 'bg-emerald-600' },
+  { key: 'snow', label: 'settings.mapPreview.biome.snow', color: 'bg-zinc-200' },
+  { key: 'desert', label: 'settings.mapPreview.biome.desert', color: 'bg-amber-400' },
+  { key: 'tundra', label: 'settings.mapPreview.biome.tundra', color: 'bg-lime-800' },
+  { key: 'jungle', label: 'settings.mapPreview.biome.jungle', color: 'bg-green-400' },
 ];
 
 function BiomeBar({ biomes }: { biomes: MapBiomes }) {
+  const { t } = useI18n();
   const shown = BIOMES.filter((b) => biomes[b.key] > 0);
   return (
     <div>
@@ -37,7 +49,7 @@ function BiomeBar({ biomes }: { biomes: MapBiomes }) {
         {shown.map((b) => (
           <span key={b.key} className="flex items-center gap-1">
             <span className={`inline-block h-2 w-2 rounded-sm ${b.color}`} aria-hidden="true" />
-            {b.label} {Math.round(biomes[b.key])}%
+            {t(b.label)} {Math.round(biomes[b.key])}%
           </span>
         ))}
       </p>
@@ -46,38 +58,39 @@ function BiomeBar({ biomes }: { biomes: MapBiomes }) {
 }
 
 function ReadyMap({ map, serverSaveVersion }: { map: MapDetails; serverSaveVersion: number | null }) {
-  const outdated = serverSaveVersion !== null && map.saveVersion !== null && map.saveVersion < serverSaveVersion;
+  const { t, rich } = useI18n();
+  const { saveVersion } = map;
+  const outdated = serverSaveVersion !== null && saveVersion !== null && saveVersion < serverSaveVersion;
   const stats = [
-    ['Монументів', map.totalMonuments],
-    ['Суша', map.landPercentage === null ? '—' : `${map.landPercentage}%`],
-    ['Річки', map.rivers],
-    ['Озера', map.lakes],
-    ['Острови', map.islands],
-    ['Скелі під базу', map.buildableRocks],
+    ['settings.mapPreview.stat.monuments', map.totalMonuments],
+    ['settings.mapPreview.stat.land', map.landPercentage === null ? '—' : `${map.landPercentage}%`],
+    ['settings.mapPreview.stat.rivers', map.rivers],
+    ['settings.mapPreview.stat.lakes', map.lakes],
+    ['settings.mapPreview.stat.islands', map.islands],
+    ['settings.mapPreview.stat.buildableRocks', map.buildableRocks],
   ] as const;
 
   return (
     <div>
-      <a href={map.imageFullUrl} target="_blank" rel="noreferrer" title="Відкрити зображення повністю">
+      <a href={map.imageFullUrl} target="_blank" rel="noreferrer" title={t('settings.mapPreview.openFull')}>
         {/* eslint-disable-next-line @next/next/no-img-element -- remote image in a static export */}
         <img
           src={map.imageUrl}
-          alt="Превʼю карти"
+          alt={t('settings.mapPreview.imageAlt')}
           className="aspect-square w-full rounded-md bg-zinc-950 object-contain"
         />
       </a>
 
       {outdated && (
         <p className="mt-2 rounded-md border border-amber-900 bg-amber-950/40 px-3 py-2 text-xs text-amber-200">
-          Превʼю зроблене для старішої версії Rust (збереження v{map.saveVersion}, на сервері v{serverSaveVersion}).
-          Карта може трохи відрізнятися.
+          {t('settings.mapPreview.outdated', { mapVersion: saveVersion, serverVersion: serverSaveVersion })}
         </p>
       )}
 
       <dl className="mt-3 grid grid-cols-3 gap-2">
         {stats.map(([label, value]) => (
           <div key={label} className="rounded-md bg-zinc-950/60 px-2.5 py-1.5">
-            <dt className="text-xs text-zinc-400">{label}</dt>
+            <dt className="text-xs text-zinc-400">{t(label)}</dt>
             <dd className="text-sm font-medium tabular-nums">{value}</dd>
           </div>
         ))}
@@ -101,11 +114,13 @@ function ReadyMap({ map, serverSaveVersion }: { map: MapDetails; serverSaveVersi
       )}
 
       <p className="mt-3 text-xs text-zinc-500">
-        Дані й зображення —{' '}
-        <a href={map.url} target="_blank" rel="noreferrer" className="text-zinc-400 underline hover:text-zinc-200">
-          сторінка карти на RustMaps
-        </a>
-        .
+        {rich('settings.mapPreview.source', {
+          link: (text) => (
+            <a href={map.url} target="_blank" rel="noreferrer" className="text-zinc-400 underline hover:text-zinc-200">
+              {text}
+            </a>
+          ),
+        })}
       </p>
     </div>
   );
@@ -121,6 +136,7 @@ export function MapPreviewCard({
   seed: number | null;
   onKeyChanged: () => void;
 }) {
+  const { t, error: errorText } = useI18n();
   const [preview, setPreview] = useState<MapPreview | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -137,7 +153,7 @@ export function MapPreviewCard({
     setError(null);
     get<MapPreview>(`/api/maps/preview?size=${size}&seed=${seed}`)
       .then((data) => alive && setPreview(data))
-      .catch((err) => alive && setError(errorMessage(err)))
+      .catch((err) => alive && setError(errorText(err)))
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
@@ -158,7 +174,7 @@ export function MapPreviewCard({
     try {
       setPreview(await post<MapPreview>('/api/maps/generate', { size, seed }));
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorText(err));
     } finally {
       setGenerating(false);
     }
@@ -166,9 +182,9 @@ export function MapPreviewCard({
 
   let body;
   if (!valid) {
-    body = <p className="text-sm text-zinc-400">Вкажи розмір від 1000 до 6000 і сід, щоб побачити карту.</p>;
+    body = <p className="text-sm text-zinc-400">{t('settings.mapPreview.invalid')}</p>;
   } else if (!preview) {
-    body = <p className="text-sm text-zinc-400">{loading ? 'Завантажую превʼю…' : ''}</p>;
+    body = <p className="text-sm text-zinc-400">{loading ? t('settings.mapPreview.loading') : ''}</p>;
   } else if (preview.status === 'no_key') {
     body = (
       <RustMapsKeyForm
@@ -181,12 +197,10 @@ export function MapPreviewCard({
   } else if (preview.status === 'missing') {
     body = (
       <div>
-        <p className="text-sm text-zinc-300">Цю карту на RustMaps ще ніхто не генерував.</p>
-        <p className="mt-1 text-sm text-zinc-400">
-          Генерація займає кілька хвилин і рахується в місячний ліміт твого акаунта RustMaps.
-        </p>
+        <p className="text-sm text-zinc-300">{t('settings.mapPreview.missing')}</p>
+        <p className="mt-1 text-sm text-zinc-400">{t('settings.mapPreview.missingHint')}</p>
         <Button className="mt-3" variant="primary" disabled={generating} onClick={generate}>
-          {generating ? 'Надсилаю…' : 'Згенерувати превʼю'}
+          {generating ? t('settings.mapPreview.sending') : t('settings.mapPreview.generate')}
         </Button>
       </div>
     );
@@ -195,10 +209,9 @@ export function MapPreviewCard({
       <div>
         <p className="flex items-center gap-2 text-sm text-zinc-200">
           <Dot tone="busy" />
-          RustMaps {STATE_TEXT[preview.state] ?? preview.state}
-          {preview.queuePosition ? ` (місце в черзі: ${preview.queuePosition})` : ''}…
+          {progressText(t, preview.state, preview.queuePosition)}
         </p>
-        <p className="mt-1 text-sm text-zinc-400">Зазвичай це кілька хвилин. Превʼю з’явиться тут само.</p>
+        <p className="mt-1 text-sm text-zinc-400">{t('settings.mapPreview.generatingHint')}</p>
       </div>
     );
   } else {
@@ -206,7 +219,7 @@ export function MapPreviewCard({
   }
 
   return (
-    <Card title={valid ? `Превʼю карти · ${size} · сід ${seed}` : 'Превʼю карти'}>
+    <Card title={valid ? t('settings.mapPreview.titleFor', { size, seed }) : t('settings.mapPreview.title')}>
       <div className={loading && preview ? 'opacity-60 transition-opacity' : ''}>{body}</div>
       {error && <p className="mt-2 text-sm text-red-300">{error}</p>}
     </Card>

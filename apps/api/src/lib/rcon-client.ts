@@ -31,7 +31,7 @@ export class RconClient {
       this.ws = ws;
       const timer = setTimeout(() => {
         ws.close();
-        reject(new Error('тайм-аут підключення'));
+        reject(new Error('connection timed out'));
       }, timeoutMs);
 
       ws.addEventListener('open', () => {
@@ -41,14 +41,14 @@ export class RconClient {
       });
       ws.addEventListener('error', () => {
         clearTimeout(timer);
-        reject(new Error('не вдалося підключитися'));
+        reject(new Error('could not connect'));
       });
       ws.addEventListener('close', () => {
         clearTimeout(timer);
         const wasConnected = this.connected;
         this.connected = false;
-        this.failPending(new Error("з'єднання з сервером розірвано"));
-        reject(new Error("з'єднання закрито"));
+        this.failPending(new Error('the connection to the server was lost'));
+        reject(new Error('the connection was closed'));
         if (wasConnected) this.onDisconnect();
       });
       ws.addEventListener('message', (event) => this.onMessage(event.data));
@@ -58,13 +58,13 @@ export class RconClient {
   /** Runs a console command and resolves with its output. */
   command(text: string, timeoutMs = 15_000): Promise<string> {
     const ws = this.ws;
-    if (!ws || !this.connected) return Promise.reject(new Error('RCON не підключено'));
+    if (!ws || !this.connected) return Promise.reject(new Error('RCON is not connected'));
 
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(id);
-        reject(new Error('сервер не відповів вчасно'));
+        reject(new Error('the server did not answer in time'));
       }, timeoutMs);
       this.pending.set(id, { resolve, reject, timer });
       ws.send(JSON.stringify({ Identifier: id, Message: text, Name: 'WebRcon' }));
@@ -80,7 +80,7 @@ export class RconClient {
 
   close(): void {
     this.connected = false;
-    this.failPending(new Error("з'єднання закрито"));
+    this.failPending(new Error('the connection was closed'));
     this.ws?.close();
     this.ws = null;
   }

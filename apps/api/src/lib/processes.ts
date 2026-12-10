@@ -16,7 +16,7 @@ export async function createZip(zip: string, cwd: string, entries: string[]): Pr
     await execFileAsync(TAR, ['-a', '-c', '-f', zip, '-C', cwd, ...entries], { windowsHide: true });
   } catch (err) {
     const stderr = (err as { stderr?: string }).stderr?.trim();
-    throw new Error(`не вдалося створити ${path.basename(zip)}${stderr ? `: ${stderr}` : ''}`);
+    throw new Error(`could not create ${path.basename(zip)}${stderr ? `: ${stderr}` : ''}`);
   }
 }
 
@@ -26,7 +26,7 @@ export async function extractZip(zip: string, dest: string): Promise<void> {
     await execFileAsync(TAR, ['-xf', zip, '-C', dest], { windowsHide: true });
   } catch (err) {
     const stderr = (err as { stderr?: string }).stderr?.trim();
-    throw new Error(`не вдалося розпакувати ${path.basename(zip)}${stderr ? `: ${stderr}` : ''}`);
+    throw new Error(`could not unpack ${path.basename(zip)}${stderr ? `: ${stderr}` : ''}`);
   }
 }
 

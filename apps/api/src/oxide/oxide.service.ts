@@ -2,9 +2,10 @@ import { existsSync } from 'node:fs';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Injectable } from '@nestjs/common';
-import type { OxideStatus } from '@rust-panel/shared';
+import type { Msg, OxideStatus } from '@rust-panel/shared';
 import { USER_AGENT, paths } from '../config';
 import { extractZip } from '../lib/processes';
+import { msg } from '../messages';
 
 // uMod's own download link (umod.org/games/rust/download) redirects to these GitHub releases.
 const RELEASE_API = 'https://api.github.com/repos/OxideMod/Oxide.Rust/releases/latest';
@@ -53,30 +54,30 @@ export class OxideService {
   }
 
   /** Downloads the latest Oxide release and unpacks it over the server. The server must be stopped. */
-  async install(log: (text: string) => void, onStage: (stage: string) => void): Promise<void> {
-    onStage('Пошук останньої версії');
+  async install(log: (message: Msg) => void, onStage: (stage: Msg) => void): Promise<void> {
+    onStage(msg('stage.findingRelease'));
     const { url, version } = await this.latestRelease();
 
-    onStage('Завантаження');
-    log(`Завантажую Oxide ${version ?? '(остання версія)'} з GitHub…`);
+    onStage(msg('stage.downloading'));
+    log(msg('oxide.downloading', { version: version ?? '' }));
     const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT } });
-    if (!res.ok) throw new Error(`не вдалося завантажити Oxide (HTTP ${res.status})`);
+    if (!res.ok) throw new Error(`could not download Oxide (HTTP ${res.status})`);
     await mkdir(paths.downloads, { recursive: true });
     const zip = path.join(paths.downloads, ASSET);
     await writeFile(zip, Buffer.from(await res.arrayBuffer()));
 
-    onStage('Встановлення');
+    onStage(msg('stage.installing'));
     try {
       await extractZip(zip, paths.rust);
     } finally {
       await rm(zip, { force: true });
     }
-    if (!existsSync(paths.oxideCoreDll)) throw new Error('після розпакування немає Oxide.Core.dll');
+    if (!existsSync(paths.oxideCoreDll)) throw new Error('no Oxide.Core.dll after unpacking');
 
     const manifest: Manifest = { version, installedAt: new Date().toISOString() };
     await writeFile(paths.oxideManifest, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
     await mkdir(paths.oxidePlugins, { recursive: true });
-    log(`Oxide ${version ?? ''} встановлено. Сервер тепер показується в списку як Modded.`);
+    log(msg('oxide.installed', { version: version ?? '' }));
   }
 
   /** The latest release's download link and tag; falls back to GitHub's "latest" link. */

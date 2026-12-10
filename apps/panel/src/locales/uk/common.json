@@ -1,0 +1,39 @@
+{
+  "nav.overview": "Огляд",
+  "nav.console": "Консоль",
+  "nav.settings": "Налаштування",
+  "nav.plugins": "Плагіни",
+  "nav.players": "Гравці",
+  "nav.transfer": "Експорт / Імпорт",
+
+  "shell.serverState": "Сервер: {state}",
+  "shell.disconnected": "Немає зв’язку з панеллю. Перепідключаюся…",
+  "shell.language": "Мова",
+
+  "state.not_installed": "Не встановлено",
+  "state.installing": "Встановлення…",
+  "state.updating": "Оновлення…",
+  "state.stopped": "Зупинено",
+  "state.starting": "Запускається…",
+  "state.running": "Працює",
+  "state.stopping": "Зупиняється…",
+
+  "common.unit.d": "д",
+  "common.unit.h": "год",
+  "common.unit.min": "хв",
+  "common.unit.s": "с",
+  "common.panelUnreachable": "Панель не відповідає.",
+  "common.httpError": "Помилка {status}",
+  "common.save": "Зберегти",
+  "common.saving": "Зберігаю…",
+  "common.cancel": "Скасувати",
+  "common.delete": "Видалити",
+  "common.loading": "Завантаження…",
+  "common.install": "Встановити",
+  "common.installing": "Встановлюю…",
+  "common.copy": "Копіювати",
+  "common.copied": "Скопійовано",
+
+  "notFound.title": "Сторінку не знайдено",
+  "notFound.text": "Такої сторінки в панелі немає. <link>Повернутися на огляд</link>"
+}

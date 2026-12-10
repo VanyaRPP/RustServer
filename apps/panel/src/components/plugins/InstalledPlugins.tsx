@@ -2,24 +2,26 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { InstalledPlugin } from '@rust-panel/shared';
-import { del, errorMessage, post } from '@/lib/api';
+import { del, post } from '@/lib/api';
+import { useI18n } from '@/lib/i18n';
 import { usePanel } from '@/lib/panel';
 import { Button, Card } from '../ui';
 import { PluginFiles } from './PluginFiles';
 import { PLUGIN_EXTRAS } from './pluginExtras';
 
 function LoadedBadge({ loaded }: { loaded: boolean | null }) {
+  const { t } = useI18n();
   if (loaded === null) return null;
   return loaded ? (
     <span className="rounded bg-emerald-950 px-1.5 py-0.5 text-xs text-emerald-300 ring-1 ring-emerald-900 ring-inset">
-      Працює
+      {t('plugins.installed.loaded')}
     </span>
   ) : (
     <span
       className="rounded bg-amber-950 px-1.5 py-0.5 text-xs text-amber-200 ring-1 ring-amber-900 ring-inset"
-      title="Oxide ще компілює плагін або не зміг його завантажити. Подробиці — у консолі."
+      title={t('plugins.installed.notLoadedHint')}
     >
-      Не завантажено
+      {t('plugins.installed.notLoaded')}
     </span>
   );
 }
@@ -33,6 +35,7 @@ function PluginRow({
   serverRunning: boolean;
   onChanged: () => void;
 }) {
+  const { t, error: errorText } = useI18n();
   const [managing, setManaging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,21 +64,21 @@ function PluginRow({
       await refreshUpdates();
       onChanged();
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorText(err));
     } finally {
       setBusy(false);
     }
   };
 
   const remove = async () => {
-    if (!window.confirm(`Видалити плагін «${plugin.title}»? Його налаштування й дані залишаться.`)) return;
+    if (!window.confirm(t('plugins.installed.confirmRemove', { title: plugin.title }))) return;
     setBusy(true);
     setError(null);
     try {
       await del(`/api/plugins/${plugin.name}`);
       onChanged();
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorText(err));
       setBusy(false);
     }
   };
@@ -98,14 +101,14 @@ function PluginRow({
         <div className="flex shrink-0 gap-2">
           {update && (
             <Button variant="primary" disabled={busy} onClick={upgrade}>
-              Оновити до v{update.latest}
+              {t('plugins.installed.updateTo', { version: update.latest })}
             </Button>
           )}
           <Button disabled={busy} onClick={() => setManaging((v) => !v)}>
-            {managing ? 'Сховати' : 'Керування'}
+            {managing ? t('plugins.installed.hide') : t('plugins.installed.manage')}
           </Button>
           <Button variant="danger" disabled={busy} onClick={remove}>
-            Видалити
+            {t('plugins.installed.remove')}
           </Button>
         </div>
       </div>
@@ -129,10 +132,11 @@ export function InstalledPlugins({
   serverRunning: boolean;
   onChanged: () => void;
 }) {
+  const { t } = useI18n();
   return (
-    <Card title={`Встановлені плагіни · ${plugins.length}`}>
+    <Card title={t('plugins.installed.title', { count: plugins.length })}>
       {plugins.length === 0 ? (
-        <p className="text-sm text-zinc-400">Плагінів ще немає. Знайди їх у каталозі нижче.</p>
+        <p className="text-sm text-zinc-400">{t('plugins.installed.empty')}</p>
       ) : (
         <ul className="mt-1 divide-y divide-zinc-800">
           {plugins.map((plugin) => (
@@ -141,7 +145,7 @@ export function InstalledPlugins({
         </ul>
       )}
       {!serverRunning && plugins.length > 0 && (
-        <p className="mt-3 text-xs text-zinc-500">Чи працюють плагіни, видно лише коли сервер запущено.</p>
+        <p className="mt-3 text-xs text-zinc-500">{t('plugins.installed.statusNote')}</p>
       )}
     </Card>
   );

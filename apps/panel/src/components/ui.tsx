@@ -22,14 +22,15 @@ export function Dot({ tone }: { tone: Tone }) {
   return <span className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${color}`} aria-hidden="true" />;
 }
 
-export const STATE_LABEL: Record<ServerState, { text: string; tone: Tone }> = {
-  not_installed: { text: 'Не встановлено', tone: 'off' },
-  installing: { text: 'Встановлення…', tone: 'busy' },
-  updating: { text: 'Оновлення…', tone: 'busy' },
-  stopped: { text: 'Зупинено', tone: 'idle' },
-  starting: { text: 'Запускається…', tone: 'busy' },
-  running: { text: 'Працює', tone: 'ok' },
-  stopping: { text: 'Зупиняється…', tone: 'busy' },
+/** The dot for each server state; its name is the text `state.<state>`. */
+export const STATE_TONE: Record<ServerState, Tone> = {
+  not_installed: 'off',
+  installing: 'busy',
+  updating: 'busy',
+  stopped: 'idle',
+  starting: 'busy',
+  running: 'ok',
+  stopping: 'busy',
 };
 
 type Variant = 'primary' | 'secondary' | 'danger';
@@ -53,13 +54,3 @@ export function Button({
   );
 }
 
-export function formatDuration(totalSec: number): string {
-  const s = Math.max(0, Math.floor(totalSec));
-  const days = Math.floor(s / 86_400);
-  const hours = Math.floor((s % 86_400) / 3600);
-  const minutes = Math.floor((s % 3600) / 60);
-  if (days) return `${days} д ${hours} год`;
-  if (hours) return `${hours} год ${minutes} хв`;
-  if (minutes) return `${minutes} хв`;
-  return `${s} с`;
-}

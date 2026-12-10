@@ -2,10 +2,12 @@
 
 import { useState } from 'react';
 import type { OxideStatus, PanelStatus } from '@rust-panel/shared';
-import { errorMessage, post } from '@/lib/api';
+import { post } from '@/lib/api';
+import { lowerFirst, useI18n } from '@/lib/i18n';
 import { Button, Card, Dot } from '../ui';
 
 export function OxideCard({ oxide, status }: { oxide: OxideStatus | null; status: PanelStatus | null }) {
+  const { t, msg, error: errorText } = useI18n();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const state = status?.server.state;
@@ -18,7 +20,7 @@ export function OxideCard({ oxide, status }: { oxide: OxideStatus | null; status
     try {
       await post('/api/plugins/oxide/install');
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorText(err));
     } finally {
       setBusy(false);
     }
@@ -26,9 +28,9 @@ export function OxideCard({ oxide, status }: { oxide: OxideStatus | null; status
 
   const blocker =
     state === 'not_installed'
-      ? 'Спершу встанови сервер на сторінці «Огляд».'
+      ? t('plugins.oxide.needServer')
       : state !== 'stopped' && !installing
-        ? 'Зупини сервер, щоб встановити Oxide: він замінює файли, які сервер тримає відкритими.'
+        ? t('plugins.oxide.needStopped')
         : null;
 
   return (
@@ -36,29 +38,26 @@ export function OxideCard({ oxide, status }: { oxide: OxideStatus | null; status
       {installing ? (
         <p className="flex items-center gap-2 text-lg font-medium">
           <Dot tone="busy" />
-          Встановлення Oxide: {task.stage.toLowerCase()}…
+          {t('plugins.oxide.installing', { stage: lowerFirst(msg(task.stage)) })}
         </p>
       ) : oxide?.installed ? (
         <p className="flex items-center gap-2 text-lg font-medium">
           <Dot tone="ok" />
-          Встановлено{oxide.version ? ` · v${oxide.version}` : ''}
+          {t('plugins.oxide.installed')}{oxide.version ? ` · v${oxide.version}` : ''}
         </p>
       ) : (
         <p className="flex items-center gap-2 text-lg font-medium">
           <Dot tone="off" />
-          Не встановлено
+          {t('plugins.oxide.notInstalled')}
         </p>
       )}
 
-      <p className="mt-1 text-sm text-zinc-400">
-        Oxide — фреймворк, через який працюють плагіни з uMod. Оновлення Rust затирає його файли, тому після
-        оновлення панель ставить Oxide знову сама. Сервер з Oxide показується в списку серверів як Modded.
-      </p>
+      <p className="mt-1 text-sm text-zinc-400">{t('plugins.oxide.about')}</p>
 
       {!installing && (
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <Button variant={oxide?.installed ? 'secondary' : 'primary'} disabled={busy || blocker !== null} onClick={install}>
-            {oxide?.installed ? 'Перевстановити' : 'Встановити Oxide'}
+            {oxide?.installed ? t('plugins.oxide.reinstall') : t('plugins.oxide.install')}
           </Button>
           {blocker && <span className="text-sm text-zinc-400">{blocker}</span>}
         </div>

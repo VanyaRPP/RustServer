@@ -1,0 +1,39 @@
+{
+  "nav.overview": "Обзор",
+  "nav.console": "Консоль",
+  "nav.settings": "Настройки",
+  "nav.plugins": "Плагины",
+  "nav.players": "Игроки",
+  "nav.transfer": "Экспорт / Импорт",
+
+  "shell.serverState": "Сервер: {state}",
+  "shell.disconnected": "Нет связи с панелью. Переподключаюсь…",
+  "shell.language": "Язык",
+
+  "state.not_installed": "Не установлен",
+  "state.installing": "Установка…",
+  "state.updating": "Обновление…",
+  "state.stopped": "Остановлен",
+  "state.starting": "Запускается…",
+  "state.running": "Работает",
+  "state.stopping": "Останавливается…",
+
+  "common.unit.d": "д",
+  "common.unit.h": "ч",
+  "common.unit.min": "мин",
+  "common.unit.s": "с",
+  "common.panelUnreachable": "Панель не отвечает.",
+  "common.httpError": "Ошибка {status}",
+  "common.save": "Сохранить",
+  "common.saving": "Сохраняю…",
+  "common.cancel": "Отмена",
+  "common.delete": "Удалить",
+  "common.loading": "Загрузка…",
+  "common.install": "Установить",
+  "common.installing": "Устанавливаю…",
+  "common.copy": "Копировать",
+  "common.copied": "Скопировано",
+
+  "notFound.title": "Страница не найдена",
+  "notFound.text": "Такой страницы в панели нет. <link>Вернуться к обзору</link>"
+}

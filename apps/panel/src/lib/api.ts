@@ -1,4 +1,21 @@
-/** Calls the panel API; throws with the API's message on failure. */
+/**
+ * A failed API call. `code` and `params` identify the API's message (packages/shared/messages),
+ * so it can be shown in the viewer's language: `useI18n().error(err)`. `status` is 0 when the
+ * panel did not answer at all.
+ */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly code?: string,
+    readonly params?: Record<string, string | number>,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
+/** Calls the panel API; throws an ApiError on failure. */
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const init: RequestInit =
     body === undefined
@@ -9,26 +26,31 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   try {
     res = await fetch(path, init);
   } catch {
-    throw new Error('Панель не відповідає.');
+    throw new ApiError('The panel is not responding.', 0);
   }
 
   if (res.ok) return (await res.json()) as T;
+  throw await errorFrom(res.status, () => res.json());
+}
 
-  let message = `Помилка ${res.status}`;
+/** Builds the error for a failed response; `readBody` returns its parsed JSON body. */
+export async function errorFrom(status: number, readBody: () => unknown): Promise<ApiError> {
   try {
-    // Nest errors: {message: string | string[], error, statusCode}; validation gives an array.
-    const data = (await res.json()) as { message?: string | string[] };
-    if (Array.isArray(data.message)) message = data.message.join(' ');
-    else if (data.message) message = data.message;
+    // {statusCode, message, code?, params?}; Nest's own errors have no code and may list messages.
+    const data = (await readBody()) as {
+      message?: string | string[];
+      code?: string;
+      params?: Record<string, string | number>;
+    };
+    const message = Array.isArray(data.message) ? data.message.join(' ') : (data.message ?? '');
+    return new ApiError(message, status, data.code, data.params);
   } catch {
-    // Not JSON: keep the status code.
+    // Not JSON: the status is all there is.
+    return new ApiError('', status);
   }
-  throw new Error(message);
 }
 
 export const get = <T>(path: string) => request<T>('GET', path);
 export const post = <T = void>(path: string, body?: unknown) => request<T>('POST', path, body);
 export const put = <T = void>(path: string, body: unknown) => request<T>('PUT', path, body);
 export const del = (path: string) => request<unknown>('DELETE', path).then(() => undefined);
-
-export const errorMessage = (err: unknown) => (err instanceof Error ? err.message : String(err));

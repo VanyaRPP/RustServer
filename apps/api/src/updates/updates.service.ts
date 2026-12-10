@@ -1,12 +1,7 @@
-import {
-  BadRequestException,
-  ConflictException,
-  Injectable,
-  type OnApplicationShutdown,
-  type OnModuleInit,
-} from '@nestjs/common';
-import type { OxideUpdateInfo, PluginUpdateInfo, RustUpdateInfo, UpdatesStatus } from '@rust-panel/shared';
+import { Injectable, type OnApplicationShutdown, type OnModuleInit } from '@nestjs/common';
+import type { Msg, OxideUpdateInfo, PluginUpdateInfo, RustUpdateInfo, UpdatesStatus } from '@rust-panel/shared';
 import { ConsoleService } from '../console/console.service';
+import { badRequest, conflict, errorMsg, errorText, msg } from '../messages';
 import { isNewer } from '../lib/versions';
 import { OxideService } from '../oxide/oxide.service';
 import { PluginsService } from '../plugins/plugins.service';
@@ -17,7 +12,6 @@ import { SteamCmdService } from '../steamcmd/steamcmd.service';
 const FIRST_CHECK_MS = 20_000;
 const CHECK_EVERY_MS = 60 * 60_000;
 
-const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 export interface ApplyParts {
   rust: boolean;
@@ -34,9 +28,9 @@ export interface ApplyParts {
 export class UpdatesService implements OnModuleInit, OnApplicationShutdown {
   private checking = false;
   private applying = false;
-  private stage: string | null = null;
+  private stage: Msg | null = null;
   private checkedAt: string | null = null;
-  private errors: string[] = [];
+  private errors: Msg[] = [];
   private rust: RustUpdateInfo | null = null;
   private oxideInfo: OxideUpdateInfo | null = null;
   private plugins: PluginUpdateInfo[] = [];
@@ -82,19 +76,19 @@ export class UpdatesService implements OnModuleInit, OnApplicationShutdown {
     if (this.checking || this.applying) return this.status();
     this.checking = true;
     const hadUpdates = this.status().available;
-    const errors: string[] = [];
+    const errors: Msg[] = [];
     try {
       const [rust, oxide, plugins] = await Promise.all([
         this.checkRust().catch((err) => {
-          errors.push(`Rust: ${errorText(err)}`);
+          errors.push(msg('updates.checkFailedRust', { error: errorText(err) }));
           return this.rust;
         }),
         this.checkOxide().catch((err) => {
-          errors.push(`Oxide: ${errorText(err)}`);
+          errors.push(msg('updates.checkFailedOxide', { error: errorText(err) }));
           return this.oxideInfo;
         }),
         this.checkPlugins().catch((err) => {
-          errors.push(`Плагіни: ${errorText(err)}`);
+          errors.push(msg('updates.checkFailedPlugins', { error: errorText(err) }));
           return this.plugins;
         }),
       ]);
@@ -108,63 +102,63 @@ export class UpdatesService implements OnModuleInit, OnApplicationShutdown {
     }
 
     const now = this.status();
-    if (now.available && !hadUpdates) this.log.write('panel', `Доступні оновлення: ${this.describe()}.`);
+    if (now.available && !hadUpdates) this.log.write('panel', msg('updates.available', { list: this.describe() }));
     return now;
   }
 
   /** Starts "update all" in the background; `status().stage` follows it. */
   apply(parts: ApplyParts): void {
-    if (this.applying) throw new ConflictException('Оновлення вже йде.');
-    if (this.checking) throw new ConflictException('Зачекай, доки закінчиться перевірка оновлень.');
-    if (this.server.isBusy()) throw new ConflictException('Зачекай, доки сервер закінчить поточну задачу.');
+    if (this.applying) throw conflict('updates.alreadyRunning');
+    if (this.checking) throw conflict('updates.checking');
+    if (this.server.isBusy()) throw conflict('server.busyTask');
 
     const rust = parts.rust && Boolean(this.rust?.updateAvailable);
     const oxide = parts.oxide && Boolean(this.oxideInfo?.updateAvailable);
     const plugins = parts.plugins ? this.plugins : [];
     if (!rust && !oxide && plugins.length === 0) {
-      throw new BadRequestException('Немає чого оновлювати. Спершу перевір оновлення.');
+      throw badRequest('updates.nothing');
     }
 
     this.applying = true;
-    this.stage = 'Підготовка';
+    this.stage = msg('stage.preparing');
     void this.runApply(rust, oxide, plugins);
   }
 
   private async runApply(rust: boolean, oxide: boolean, plugins: PluginUpdateInfo[]): Promise<void> {
     // Rust and Oxide replace files the running server holds open; plugins reload on the fly.
     const restart = (rust || oxide) && this.server.isActive();
-    this.log.write('panel', `Оновлення: ${this.describe(rust, oxide, plugins)}.`);
+    this.log.write('panel', msg('updates.applying', { list: this.describe(rust, oxide, plugins) }));
     try {
       if (restart) {
-        this.setStage('Зберігаю світ і зупиняю сервер');
+        this.setStage(msg('stage.stoppingServer'));
         await this.server.stopAndWait();
       }
       if (rust) {
-        this.setStage('Оновлюю Rust');
+        this.setStage(msg('stage.updatingRust'));
         await this.server.updateAndWait();
         const build = await this.steamcmd.installedRustBuild();
-        if (build !== this.rust?.latestBuild) throw new Error('Rust не оновився, подробиці — у рядках SteamCMD у консолі');
+        if (build !== this.rust?.latestBuild) throw new Error('Rust was not updated; see the SteamCMD lines in the console');
       }
       if (oxide) {
         // A Rust update has already put the newest Oxide back.
         const current = await this.oxide.status();
         if (current.version !== this.oxideInfo?.latest) {
-          this.setStage('Оновлюю Oxide');
+          this.setStage(msg('stage.updatingOxide'));
           await this.server.installOxideAndWait();
         }
       }
       for (const plugin of plugins) {
-        this.setStage(`Оновлюю плагін ${plugin.title}`);
+        this.setStage(msg('stage.updatingPlugin', { title: plugin.title }));
         await this.pluginsService.install(plugin.slug);
       }
-      this.log.write('panel', 'Оновлення завершено.');
+      this.log.write('panel', msg('updates.done'));
     } catch (err) {
-      this.log.write('panel', `Оновлення перервано: ${errorText(err)}.`);
+      this.log.write('panel', msg('updates.aborted', { error: errorText(err) }));
     } finally {
       // Whatever happened, bring the server back if it was running.
       if (restart && !this.server.isActive() && this.server.isInstalled()) {
-        this.setStage('Запускаю сервер');
-        await this.server.start().catch((err) => this.log.write('panel', errorText(err)));
+        this.setStage(msg('stage.startingServer'));
+        await this.server.start().catch((err) => this.log.write('panel', errorMsg(err)));
       }
       this.applying = false;
       this.stage = null;
@@ -190,7 +184,7 @@ export class UpdatesService implements OnModuleInit, OnApplicationShutdown {
     const status = await this.oxide.status();
     if (!status.installed) return null;
     const latest = await this.oxide.latestVersion();
-    if (latest === null) throw new Error('GitHub не відповів');
+    if (latest === null) throw new Error('GitHub did not answer');
     return {
       installed: status.version,
       latest,
@@ -217,13 +211,13 @@ export class UpdatesService implements OnModuleInit, OnApplicationShutdown {
     plugins = this.plugins,
   ): string {
     const parts: string[] = [];
-    if (rust) parts.push(`Rust (збірка ${this.rust?.latestBuild})`);
+    if (rust) parts.push(`Rust ${this.rust?.latestBuild}`);
     if (oxide) parts.push(`Oxide ${this.oxideInfo?.latest}`);
-    if (plugins.length) parts.push(`плагіни: ${plugins.map((p) => `${p.title} ${p.latest}`).join(', ')}`);
-    return parts.join('; ');
+    for (const plugin of plugins) parts.push(`${plugin.title} ${plugin.latest}`);
+    return parts.join(', ');
   }
 
-  private setStage(stage: string): void {
+  private setStage(stage: Msg): void {
     this.stage = stage;
     this.log.statusChanged();
   }

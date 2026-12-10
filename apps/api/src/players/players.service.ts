@@ -1,12 +1,6 @@
 import path from 'node:path';
 import { readFile, writeFile } from 'node:fs/promises';
-import {
-  BadRequestException,
-  ConflictException,
-  Injectable,
-  type OnApplicationShutdown,
-  type OnModuleInit,
-} from '@nestjs/common';
+import { Injectable, type OnApplicationShutdown, type OnModuleInit } from '@nestjs/common';
 import type {
   BanEntry,
   ConsoleLine,
@@ -19,6 +13,7 @@ import type {
 import { paths } from '../config';
 import { ConsoleService } from '../console/console.service';
 import { cfgDir, cleanArg, editCfg, readCfg, type CfgEntry } from '../lib/server-cfg';
+import { badRequest, conflict, msg } from '../messages';
 import { ServerService } from '../server/server.service';
 import { SettingsService } from '../settings/settings.service';
 
@@ -108,22 +103,22 @@ export class PlayersService implements OnModuleInit, OnApplicationShutdown {
   async kick(steamId: string, reason: string | undefined): Promise<void> {
     this.checkId(steamId);
     this.requireOnline(steamId);
-    const why = cleanArg(reason, 120) || 'Кік через панель';
+    // Reasons and notes below end up in the game and its config files, so they are in English.
+    const why = cleanArg(reason, 120) || 'Kicked from the panel';
     await this.rcon(`kick ${steamId} "${why}"`);
-    this.log.write('panel', `Кікнуто ${this.nameOf(steamId)}: ${why}.`);
+    this.log.write('panel', msg('players.kicked', { name: this.nameOf(steamId), reason: why }));
   }
 
   /** Bans for `hours`, or for good when hours is null. An online player is kicked too. */
   async ban(steamId: string, reason: string | undefined, hours: number | null): Promise<void> {
     this.checkId(steamId);
     const name = this.nameOf(steamId);
-    const why = cleanArg(reason, 120) || 'Бан через панель';
-    const term = hours ? `на ${hours} год` : 'назавжди';
+    const why = cleanArg(reason, 120) || 'Banned from the panel';
 
     if (this.server.isRunning()) {
       // banid takes the duration in hours.
       await this.rcon(`banid ${steamId} "${cleanArg(name, 64)}" "${why}"${hours ? ` ${hours}` : ''}`);
-      if (this.online?.some((p) => p.steamId === steamId)) await this.rcon(`kick ${steamId} "Бан: ${why}"`);
+      if (this.online?.some((p) => p.steamId === steamId)) await this.rcon(`kick ${steamId} "Banned: ${why}"`);
       await this.writeCfg();
     } else {
       const expiry = hours ? Math.floor(Date.now() / 1000) + hours * 3600 : -1;
@@ -132,7 +127,12 @@ export class PlayersService implements OnModuleInit, OnApplicationShutdown {
         { kind: 'banid', steamId, name, reason: why, expiry },
       ]);
     }
-    this.log.write('panel', `Забанено ${name} (${steamId}) ${term}: ${why}.`);
+    this.log.write(
+      'panel',
+      hours
+        ? msg('players.bannedHours', { name, steamId, hours, reason: why })
+        : msg('players.bannedForever', { name, steamId, reason: why }),
+    );
   }
 
   async unban(steamId: string): Promise<void> {
@@ -143,7 +143,7 @@ export class PlayersService implements OnModuleInit, OnApplicationShutdown {
     } else {
       await this.editFile('bans.cfg', (entries) => entries.filter((e) => e.steamId !== steamId));
     }
-    this.log.write('panel', `Розбанено ${this.nameOf(steamId)} (${steamId}).`);
+    this.log.write('panel', msg('players.unbanned', { name: this.nameOf(steamId), steamId }));
   }
 
   /** Owner = full admin (auth level 2), moderator = auth level 1, player = neither. */
@@ -154,26 +154,28 @@ export class PlayersService implements OnModuleInit, OnApplicationShutdown {
     if (this.server.isRunning()) {
       await this.rcon(`removeowner ${steamId}`);
       await this.rcon(`removemoderator ${steamId}`);
-      if (role === 'owner') await this.rcon(`ownerid ${steamId} "${cleanArg(name, 64)}" "Через панель"`);
-      if (role === 'moderator') await this.rcon(`moderatorid ${steamId} "${cleanArg(name, 64)}" "Через панель"`);
+      if (role === 'owner') await this.rcon(`ownerid ${steamId} "${cleanArg(name, 64)}" "Set from the panel"`);
+      if (role === 'moderator') await this.rcon(`moderatorid ${steamId} "${cleanArg(name, 64)}" "Set from the panel"`);
       await this.writeCfg();
     } else {
       await this.editFile('users.cfg', (entries) => {
         const rest = entries.filter((e) => e.steamId !== steamId);
         if (role === 'player') return rest;
         const kind = role === 'owner' ? 'ownerid' : 'moderatorid';
-        return [...rest, { kind, steamId, name, reason: 'Через панель', expiry: -1 }];
+        return [...rest, { kind, steamId, name, reason: 'Set from the panel', expiry: -1 }];
       });
     }
-    const label = { owner: 'власник (повний адмін)', moderator: 'модератор', player: 'звичайний гравець' }[role];
-    this.log.write('panel', `${name} (${steamId}) тепер ${label}.`);
+    const code = ({ owner: 'players.roleOwner', moderator: 'players.roleModerator', player: 'players.rolePlayer' } as const)[
+      role
+    ];
+    this.log.write('panel', msg(code, { name, steamId }));
   }
 
   async setMuted(steamId: string, muted: boolean): Promise<void> {
     this.checkId(steamId);
     this.requireOnline(steamId);
     await this.rcon(`${muted ? 'mute' : 'unmute'} ${steamId}`);
-    this.log.write('panel', `${this.nameOf(steamId)}: чат ${muted ? 'вимкнено' : 'знову увімкнено'}.`);
+    this.log.write('panel', msg(muted ? 'players.muted' : 'players.unmuted', { name: this.nameOf(steamId) }));
   }
 
   // --- reading ---
@@ -229,7 +231,7 @@ export class PlayersService implements OnModuleInit, OnApplicationShutdown {
       }));
   }
 
-  /** The name seen in game beats the one saved with the ban or role (often "Невідомий гравець"). */
+  /** The name seen in game beats the one saved with the ban or role (often "Unknown player"). */
   private displayName(steamId: string, saved: string | undefined): string {
     return this.history.get(steamId)?.name || saved || '';
   }
@@ -260,22 +262,22 @@ export class PlayersService implements OnModuleInit, OnApplicationShutdown {
 
   private nameOf(steamId: string): string {
     return (
-      this.online?.find((p) => p.steamId === steamId)?.name ?? this.history.get(steamId)?.name ?? 'Невідомий гравець'
+      this.online?.find((p) => p.steamId === steamId)?.name ?? this.history.get(steamId)?.name ?? 'Unknown player'
     );
   }
 
   private checkId(steamId: string): void {
-    if (!STEAM_ID_RE.test(steamId)) throw new BadRequestException('Це не схоже на Steam ID (17 цифр, починається з 7656119).');
+    if (!STEAM_ID_RE.test(steamId)) throw badRequest('players.badSteamId');
   }
 
   private requireOnline(steamId: string): void {
-    if (!this.server.isRunning()) throw new ConflictException('Сервер не запущено.');
-    if (!this.online?.some((p) => p.steamId === steamId)) throw new ConflictException('Гравця зараз немає на сервері.');
+    if (!this.server.isRunning()) throw conflict('server.notRunning');
+    if (!this.online?.some((p) => p.steamId === steamId)) throw conflict('players.notOnline');
   }
 
   private async rcon(command: string): Promise<string> {
     const output = await this.server.runCommand(command);
-    if (output === null) throw new ConflictException('Консоль ще не підключена до сервера.');
+    if (output === null) throw conflict('console.notConnected');
     return output;
   }
 
@@ -296,7 +298,7 @@ export class PlayersService implements OnModuleInit, OnApplicationShutdown {
   /** Only while the server is not running: it rewrites these files when it saves or stops. */
   private async editFile(name: string, change: (entries: CfgEntry[]) => CfgEntry[]): Promise<void> {
     if (this.server.isActive()) {
-      throw new ConflictException('Зачекай, доки сервер запуститься або зупиниться.');
+      throw conflict('players.waitTransition');
     }
     await editCfg(await this.cfgFile(name), change);
   }

@@ -1,0 +1,35 @@
+{
+  "recommended.title": "Recommended plugins",
+  "recommended.intro": "Plugins that make a new server comfortable fast. One click installs each from uMod; some have their own tools in the panel.",
+  "recommended.installGroup": "Install all ({count})",
+  "recommended.installed": "Installed",
+  "recommended.installedVersion": "Installed · v{version}",
+  "recommended.inPanel": "In the panel: {text}",
+  "recommended.configure": "Configure",
+  "recommended.oxideFirst": "Install Oxide first (above).",
+
+  "recommended.access.players.note": "Does nothing for players until they get its permission.",
+  "recommended.access.players.grant": "Grant to all players",
+  "recommended.access.admins.note": "Admins can use it once they get its permission.",
+  "recommended.access.admins.grant": "Grant to admins",
+  "recommended.access.granting": "Granting…",
+  "recommended.access.granted": "Granted.",
+
+  "recommended.group.loot": "Loot and stacks",
+  "recommended.group.players": "Player comfort",
+  "recommended.group.rules": "Game rules",
+  "recommended.group.admins": "For admins",
+
+  "recommended.betterLoot.summary": "Your own loot in crates, barrels, on NPCs and for missions, plus resource gathering rates.",
+  "recommended.betterLoot.inPanel": "apply a setup from the Looty editor by its code; back up the loot tables.",
+  "recommended.stackSize.summary": "Bigger item stacks: for everything at once, per category or per item.",
+  "recommended.stackSize.inPanel": "stack multipliers with “was → will be” examples.",
+  "recommended.nteleportation.summary": "Teleports: /sethome and /home to get back to base, /tpr to join a friend.",
+  "recommended.removerTool.summary": "/remove lets players take down their own buildings and items and get the resources back.",
+  "recommended.furnaceSplitter.summary": "Splits ore evenly across the furnace slots by itself.",
+  "recommended.noDecay.summary": "Turns off or slows down building decay — handy when you play rarely.",
+  "recommended.instantCraft.summary": "Items craft instantly.",
+  "recommended.vanish.summary": "/vanish makes an admin invisible, to watch players unnoticed.",
+  "recommended.adminRadar.summary": "/radar shows an admin players, stashes and items through walls.",
+  "recommended.deathNotes.summary": "Announces every death in chat: who killed whom, with what and from how far."
+}

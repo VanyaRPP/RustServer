@@ -1,13 +1,7 @@
 import { existsSync } from 'node:fs';
 import { copyFile, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import {
-  BadGatewayException,
-  BadRequestException,
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type {
   CatalogPage,
   ConsoleLine,
@@ -20,6 +14,7 @@ import type {
 } from '@rust-panel/shared';
 import { paths } from '../config';
 import { ConsoleService } from '../console/console.service';
+import { badGateway, badRequest, conflict, msg, notFound } from '../messages';
 import { OxideService } from '../oxide/oxide.service';
 import { ServerService } from '../server/server.service';
 import { PLUGIN_TOOLS } from './plugin-tools';
@@ -48,12 +43,12 @@ const UNLOADED_LINE_RE = /^Unloaded plugin (.+?) v\S+ by .+$/;
 const OXIDE_START_RE = /^Loading Oxide Core v/;
 
 function pluginFile(name: string): string {
-  if (!NAME_RE.test(name)) throw new BadRequestException('Некоректна назва плагіна.');
+  if (!NAME_RE.test(name)) throw badRequest('plugins.badName');
   return path.join(paths.oxidePlugins, `${name}.cs`);
 }
 
 function configFile(name: string): string {
-  if (!NAME_RE.test(name)) throw new BadRequestException('Некоректна назва плагіна.');
+  if (!NAME_RE.test(name)) throw badRequest('plugins.badName');
   return path.join(paths.oxideConfig, `${name}.json`);
 }
 
@@ -94,10 +89,10 @@ export class PluginsService {
 
   /** Installs a plugin from uMod, or updates it if it is already there. */
   async install(slug: string): Promise<void> {
-    if (!(await this.oxide.status()).installed) throw new ConflictException('Спершу встанови Oxide.');
+    if (!(await this.oxide.status()).installed) throw conflict('oxide.installFirst');
 
     const plugin = await downloadPlugin(slug);
-    if (!INFO_RE.test(plugin.source)) throw new BadGatewayException('Завантажений файл не схожий на плагін Oxide.');
+    if (!INFO_RE.test(plugin.source)) throw badGateway('plugins.notPlugin');
 
     const file = pluginFile(plugin.name);
     const existed = existsSync(file);
@@ -106,19 +101,24 @@ export class PluginsService {
     // Lets the updates check drop this plugin from its list without asking uMod again.
     this.log.events.emit('plugin-changed', plugin.name);
 
-    const when = this.server.isRunning()
-      ? 'Oxide завантажить його за кілька секунд.'
-      : 'Він завантажиться під час наступного запуску сервера.';
-    this.log.write('panel', `${existed ? 'Оновлено' : 'Встановлено'} плагін ${plugin.title} v${plugin.version}. ${when}`);
+    const running = this.server.isRunning();
+    const code = existed
+      ? running
+        ? 'plugins.updatedRunning'
+        : 'plugins.updatedStopped'
+      : running
+        ? 'plugins.installedRunning'
+        : 'plugins.installedStopped';
+    this.log.write('panel', msg(code, { title: plugin.title, version: plugin.version }));
   }
 
   /** Deletes the plugin's source; Oxide unloads it. Its config and data stay. */
   async remove(name: string): Promise<void> {
     const file = pluginFile(name);
-    if (!existsSync(file)) throw new NotFoundException('Такого плагіна немає.');
+    if (!existsSync(file)) throw notFound('plugins.notFound');
     await rm(file);
     this.log.events.emit('plugin-changed', name);
-    this.log.write('panel', `Видалено плагін ${name}. Його налаштування й дані лишилися в oxide/config і oxide/data.`);
+    this.log.write('panel', msg('plugins.removed', { name }));
   }
 
   /**
@@ -126,7 +126,7 @@ export class PluginsService {
    * oxide/data/<name>_….json (or with "-" or "."), and everything in oxide/data/<name>/.
    */
   async listFiles(name: string): Promise<PluginFile[]> {
-    if (!NAME_RE.test(name)) throw new BadRequestException('Некоректна назва плагіна.');
+    if (!NAME_RE.test(name)) throw badRequest('plugins.badName');
     const files: PluginFile[] = [];
     const config = await this.fileInfo(`config/${name}.json`);
     if (config) files.push(config);
@@ -146,7 +146,7 @@ export class PluginsService {
   async readPluginFile(name: string, rel: string): Promise<PluginFileContent> {
     const abs = this.resolveFile(name, rel);
     const info = await this.fileInfo(rel);
-    if (!info) throw new NotFoundException('Такого файлу немає.');
+    if (!info) throw notFound('plugins.fileNotFound');
     return { ...info, content: await readFile(abs, 'utf8') };
   }
 
@@ -159,7 +159,7 @@ export class PluginsService {
     try {
       JSON.parse(content);
     } catch (err) {
-      throw new BadRequestException(`Це не коректний JSON: ${(err as Error).message}`);
+      throw badRequest('json.invalid', { error: (err as Error).message });
     }
 
     let backup: string | null = null;
@@ -175,43 +175,42 @@ export class PluginsService {
 
     const reloaded = this.server.isRunning() && existsSync(pluginFile(name));
     if (reloaded) await this.server.runCommand(`oxide.reload ${name}`).catch(() => null);
-    this.log.write(
-      'panel',
-      `${name}: збережено ${rel}.` +
-        (reloaded ? ' Плагін перезавантажено.' : ' Зміни застосуються під час запуску сервера.') +
-        (backup ? ` Попередня версія — ${backup}.` : ''),
-    );
+    this.log.write('panel', msg(reloaded ? 'plugins.fileSavedReloaded' : 'plugins.fileSavedLater', { name, file: rel }));
+    if (backup) this.log.write('panel', msg('plugins.previousVersion', { name, file: rel, backup }));
     return { backup, reloaded };
   }
 
   /** Runs one of the plugin's known console commands (see plugin-tools.ts). */
   async runTool(name: string, toolId: string, arg: string | undefined): Promise<PluginToolResult> {
     const tool = PLUGIN_TOOLS[name]?.[toolId];
-    if (!tool) throw new NotFoundException('У цього плагіна немає такого інструмента.');
-    if (tool.arg && !tool.arg.pattern.test(arg ?? '')) throw new BadRequestException(tool.arg.error);
-    if (!this.server.isRunning()) throw new ConflictException('Запусти сервер: команда виконується на ньому.');
+    if (!tool) throw notFound('plugins.noTool');
+    if (tool.arg && !tool.arg.pattern.test(arg ?? '')) throw badRequest(tool.arg.error);
+    if (!this.server.isRunning()) throw conflict('plugins.toolNeedsServer');
 
     const plugin = (await this.readInstalled()).find((p) => p.name === name);
-    if (!plugin) throw new ConflictException('Плагін не встановлено.');
-    if (!this.loadedTitles.has(plugin.title)) throw new ConflictException('Oxide ще не завантажив плагін. Подробиці — у консолі.');
+    if (!plugin) throw conflict('plugins.notInstalled');
+    if (!this.loadedTitles.has(plugin.title)) throw conflict('plugins.notLoaded');
 
-    const command = tool.command(arg ?? '');
-    const output = await this.server.runCommand(command);
-    if (output === null) throw new ConflictException('Консоль ще не підключена до сервера.');
-    this.log.write('panel', `${plugin.title}: ${tool.label}.`);
-    return { output };
+    const replies: string[] = [];
+    for (const command of tool.commands(arg ?? '')) {
+      const output = await this.server.runCommand(command);
+      if (output === null) throw conflict('console.notConnected');
+      if (output.trim()) replies.push(output.trim());
+    }
+    this.log.write('panel', msg(tool.label, { title: plugin.title }));
+    return { output: replies.join('\n') };
   }
 
   private resolveFile(name: string, rel: string): string {
-    if (!NAME_RE.test(name)) throw new BadRequestException('Некоректна назва плагіна.');
+    if (!NAME_RE.test(name)) throw badRequest('plugins.badName');
     if (!FILE_PATH_RE.test(rel) || rel.split('/').some((part) => part === '..' || part === '.')) {
-      throw new BadRequestException('Некоректний шлях до файлу.');
+      throw badRequest('plugins.badPath');
     }
     const belongs = rel === `config/${name}.json` || isOwnDataFile(name, rel) || rel.startsWith(`data/${name}/`);
-    if (!belongs) throw new BadRequestException('Цей файл не належить плагіну.');
+    if (!belongs) throw badRequest('plugins.notOwnFile');
     const root = path.resolve(paths.oxideRoot);
     const abs = path.resolve(root, rel);
-    if (!abs.startsWith(root + path.sep)) throw new BadRequestException('Некоректний шлях до файлу.');
+    if (!abs.startsWith(root + path.sep)) throw badRequest('plugins.badPath');
     return abs;
   }
 

@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import type { PluginFileContent, SaveFileResult } from '@rust-panel/shared';
-import { errorMessage, get, put } from '@/lib/api';
+import { get, put } from '@/lib/api';
+import { useI18n } from '@/lib/i18n';
+import type { UiKey } from '@/locales';
 import { Button } from '../ui';
 import { savedNotice } from './FileEditor';
 
@@ -18,32 +20,32 @@ const PRESETS = [1, 2, 3, 5, 10];
 const MAX_MULTIPLIER = 100_000;
 
 /** Rust's item categories. All, Common, Search and Favourite are menu tabs that no item belongs to. */
-const CATEGORIES: { key: string; label: string }[] = [
-  { key: 'Resources', label: 'Ресурси' },
-  { key: 'Construction', label: 'Будівництво' },
-  { key: 'Items', label: 'Предмети' },
-  { key: 'Weapon', label: 'Зброя' },
-  { key: 'Ammunition', label: 'Набої' },
-  { key: 'Tool', label: 'Інструменти' },
-  { key: 'Attire', label: 'Одяг' },
-  { key: 'Medical', label: 'Медицина' },
-  { key: 'Food', label: 'Їжа' },
-  { key: 'Component', label: 'Компоненти' },
-  { key: 'Electrical', label: 'Електрика' },
-  { key: 'Traps', label: 'Пастки' },
-  { key: 'Fun', label: 'Розваги' },
-  { key: 'Misc', label: 'Різне' },
+const CATEGORIES: { key: string; label: UiKey }[] = [
+  { key: 'Resources', label: 'tools.stackSize.category.resources' },
+  { key: 'Construction', label: 'tools.stackSize.category.construction' },
+  { key: 'Items', label: 'tools.stackSize.category.items' },
+  { key: 'Weapon', label: 'tools.stackSize.category.weapon' },
+  { key: 'Ammunition', label: 'tools.stackSize.category.ammunition' },
+  { key: 'Tool', label: 'tools.stackSize.category.tool' },
+  { key: 'Attire', label: 'tools.stackSize.category.attire' },
+  { key: 'Medical', label: 'tools.stackSize.category.medical' },
+  { key: 'Food', label: 'tools.stackSize.category.food' },
+  { key: 'Component', label: 'tools.stackSize.category.component' },
+  { key: 'Electrical', label: 'tools.stackSize.category.electrical' },
+  { key: 'Traps', label: 'tools.stackSize.category.traps' },
+  { key: 'Fun', label: 'tools.stackSize.category.fun' },
+  { key: 'Misc', label: 'tools.stackSize.category.misc' },
 ];
 
 /** Shown as "Wood 1000 → 5000" to make the multipliers concrete. */
-const EXAMPLES: { item: string; label: string; category: string }[] = [
-  { item: 'wood', label: 'Дерево', category: 'Resources' },
-  { item: 'stones', label: 'Каміння', category: 'Resources' },
-  { item: 'metal.fragments', label: 'Фрагменти металу', category: 'Resources' },
-  { item: 'sulfur', label: 'Сірка', category: 'Resources' },
-  { item: 'lowgradefuel', label: 'Паливо', category: 'Resources' },
-  { item: 'ammo.rifle', label: '5.56 набої', category: 'Ammunition' },
-  { item: 'bandage', label: 'Бинти', category: 'Medical' },
+const EXAMPLES: { item: string; label: UiKey; category: string }[] = [
+  { item: 'wood', label: 'tools.stackSize.example.wood', category: 'Resources' },
+  { item: 'stones', label: 'tools.stackSize.example.stones', category: 'Resources' },
+  { item: 'metal.fragments', label: 'tools.stackSize.example.metalFragments', category: 'Resources' },
+  { item: 'sulfur', label: 'tools.stackSize.example.sulfur', category: 'Resources' },
+  { item: 'lowgradefuel', label: 'tools.stackSize.example.lowGradeFuel', category: 'Resources' },
+  { item: 'ammo.rifle', label: 'tools.stackSize.example.rifleAmmo', category: 'Ammunition' },
+  { item: 'bandage', label: 'tools.stackSize.example.bandage', category: 'Medical' },
 ];
 
 interface SscConfig {
@@ -96,6 +98,7 @@ const inputClass =
 
 /** Stack sizes for Stack Size Controller: writes its config, then the plugin is reloaded. */
 export function StackSizeTools() {
+  const { t, error: errorText } = useI18n();
   const [config, setConfig] = useState<SscConfig | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [newItem, setNewItem] = useState('');
@@ -113,7 +116,7 @@ export function StackSizeTools() {
         setConfig(parsed);
         setForm(toForm(parsed));
       })
-      .catch((err) => alive && setError(errorMessage(err)));
+      .catch((err) => alive && setError(errorText(err)));
     return () => {
       alive = false;
     };
@@ -124,7 +127,7 @@ export function StackSizeTools() {
   if (!config || !form) {
     return (
       <div className="rounded-md border border-zinc-800 bg-zinc-950/40 p-3 text-sm text-zinc-400">
-        {error ?? 'Завантаження налаштувань стаків…'}
+        {error ?? t('tools.stackSize.loading')}
       </div>
     );
   }
@@ -167,9 +170,9 @@ export function StackSizeTools() {
         content: JSON.stringify(next, null, 2),
       });
       setConfig(next);
-      setNotice(savedNotice(result));
+      setNotice(savedNotice(t, result));
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorText(err));
     } finally {
       setBusy(false);
     }
@@ -177,16 +180,16 @@ export function StackSizeTools() {
 
   return (
     <div className="rounded-md border border-zinc-800 bg-zinc-950/40 p-3">
-      <p className="text-sm text-zinc-300">Розміри стаків</p>
+      <p className="text-sm text-zinc-300">{t('tools.stackSize.title')}</p>
 
       <div className="mt-3">
-        <p className="text-sm text-zinc-200">Множник для всього</p>
+        <p className="text-sm text-zinc-200">{t('tools.stackSize.global')}</p>
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <input
             className={inputClass}
             inputMode="decimal"
             value={form.global}
-            aria-label="Множник для всього"
+            aria-label={t('tools.stackSize.global')}
             onChange={(e) => change({ global: e.target.value })}
           />
           {PRESETS.map((p) => (
@@ -205,19 +208,17 @@ export function StackSizeTools() {
       </div>
 
       <div className="mt-4">
-        <p className="text-sm text-zinc-200">Категорії</p>
-        <p className="text-xs text-zinc-500">
-          Множник категорії більший за 1 замінює загальний для неї (а не множиться на нього). 1 — діє загальний.
-        </p>
+        <p className="text-sm text-zinc-200">{t('tools.stackSize.categories')}</p>
+        <p className="text-xs text-zinc-500">{t('tools.stackSize.categoriesHint')}</p>
         <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-3">
           {CATEGORIES.map(({ key, label }) => (
             <label key={key} className="flex items-center justify-between gap-2 text-sm text-zinc-300">
-              {label}
+              {t(label)}
               <input
                 className={inputClass}
                 inputMode="decimal"
                 value={form.categories[key]}
-                aria-label={`Множник: ${label}`}
+                aria-label={t('tools.stackSize.multiplierFor', { name: t(label) })}
                 onChange={(e) => change({ categories: { ...form.categories, [key]: e.target.value } })}
               />
             </label>
@@ -226,8 +227,8 @@ export function StackSizeTools() {
       </div>
 
       <div className="mt-4">
-        <p className="text-sm text-zinc-200">Окремі предмети</p>
-        <p className="text-xs text-zinc-500">Мають пріоритет над категорією і загальним множником.</p>
+        <p className="text-sm text-zinc-200">{t('tools.stackSize.items')}</p>
+        <p className="text-xs text-zinc-500">{t('tools.stackSize.itemsHint')}</p>
         {form.items.length > 0 && (
           <ul className="mt-2 space-y-1">
             {form.items.map((entry, index) => (
@@ -237,7 +238,7 @@ export function StackSizeTools() {
                   className={inputClass}
                   inputMode="decimal"
                   value={entry.multiplier}
-                  aria-label={`Множник: ${entry.item}`}
+                  aria-label={t('tools.stackSize.multiplierFor', { name: entry.item })}
                   onChange={(e) =>
                     change({ items: form.items.map((it, i) => (i === index ? { ...it, multiplier: e.target.value } : it)) })
                   }
@@ -247,7 +248,7 @@ export function StackSizeTools() {
                   className="rounded px-2 py-1 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
                   onClick={() => change({ items: form.items.filter((_, i) => i !== index) })}
                 >
-                  Прибрати
+                  {t('tools.stackSize.remove')}
                 </button>
               </li>
             ))}
@@ -258,8 +259,8 @@ export function StackSizeTools() {
             list="ssc-items"
             value={newItem}
             onChange={(e) => setNewItem(e.target.value)}
-            placeholder="Назва предмета, напр. scrap"
-            aria-label="Предмет"
+            placeholder={t('tools.stackSize.itemPlaceholder')}
+            aria-label={t('tools.stackSize.itemLabel')}
             className="min-w-0 flex-1 rounded-md border border-zinc-700 bg-zinc-950 px-2 py-1 font-mono text-xs focus:border-accent-500 focus:outline-none"
           />
           <datalist id="ssc-items">
@@ -271,7 +272,7 @@ export function StackSizeTools() {
             className={inputClass}
             inputMode="decimal"
             value={newMultiplier}
-            aria-label="Множник нового предмета"
+            aria-label={t('tools.stackSize.newMultiplierLabel')}
             onChange={(e) => setNewMultiplier(e.target.value)}
           />
           <Button
@@ -279,7 +280,7 @@ export function StackSizeTools() {
             disabled={!config.IndividualItemStackSize[newItem.trim()] || multiplier(newMultiplier) === null}
             onClick={addItem}
           >
-            Додати
+            {t('tools.stackSize.add')}
           </Button>
         </div>
       </div>
@@ -287,23 +288,23 @@ export function StackSizeTools() {
       <div className="mt-4 space-y-1 text-sm text-zinc-300">
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={form.durability} onChange={(e) => change({ durability: e.target.checked })} />
-          Складати в стаки речі з міцністю (зброя, інструменти)
+          {t('tools.stackSize.durability')}
         </label>
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={form.revert} onChange={(e) => change({ revert: e.target.checked })} />
-          Повертати ванільні стаки, коли плагін вимикають
+          {t('tools.stackSize.revert')}
         </label>
       </div>
 
       <div className="mt-4">
-        <p className="text-sm text-zinc-200">Як буде</p>
+        <p className="text-sm text-zinc-200">{t('tools.stackSize.preview')}</p>
         <ul className="mt-1 flex flex-wrap gap-1.5">
           {EXAMPLES.filter((e) => config.IndividualItemStackSize[e.item]).map((e) => {
             const base = config.IndividualItemStackSize[e.item];
             const result = stackSize(base, e.item, e.category, form);
             return (
               <li key={e.item} className="rounded bg-zinc-800 px-2 py-0.5 text-xs text-zinc-300 tabular-nums">
-                {e.label}: {base} → <span className="text-zinc-100">{result ?? '?'}</span>
+                {t(e.label)}: {base} → <span className="text-zinc-100">{result ?? '?'}</span>
               </li>
             );
           })}
@@ -312,12 +313,12 @@ export function StackSizeTools() {
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <Button variant="primary" disabled={busy || invalid} onClick={save}>
-          {busy ? 'Зберігаю…' : 'Зберегти'}
+          {busy ? t('common.saving') : t('common.save')}
         </Button>
         <Button disabled={busy} onClick={() => change(toForm(config))}>
-          Скасувати зміни
+          {t('tools.stackSize.discard')}
         </Button>
-        {invalid && <span className="text-sm text-red-300">Множники — числа більші за 0.</span>}
+        {invalid && <span className="text-sm text-red-300">{t('tools.stackSize.invalid')}</span>}
         {notice && <span className="text-sm text-emerald-300">{notice}</span>}
       </div>
       {error && <p className="mt-2 text-sm text-red-300">{error}</p>}

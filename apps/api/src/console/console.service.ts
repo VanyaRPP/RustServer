@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { Injectable } from '@nestjs/common';
-import type { ConsoleLine, ConsoleSource } from '@rust-panel/shared';
+import type { ConsoleLine, ConsoleSource, Msg } from '@rust-panel/shared';
 
 const MAX_LINES = 2000;
 
@@ -24,8 +24,13 @@ export class ConsoleService {
     this.events.setMaxListeners(0);
   }
 
-  write(source: ConsoleSource, text: string): void {
-    const line: ConsoleLine = { id: this.nextId++, ts: new Date().toISOString(), source, text };
+  /** Adds a line. The panel's own lines are messages (see messages.ts); server output is plain text. */
+  write(source: ConsoleSource, message: string | Msg): void {
+    const base = { id: this.nextId++, ts: new Date().toISOString(), source };
+    const line: ConsoleLine =
+      typeof message === 'string'
+        ? { ...base, text: message }
+        : { ...base, text: message.text, code: message.code, ...(message.params ? { params: message.params } : {}) };
     this.lines.push(line);
     if (this.lines.length > MAX_LINES) this.lines.splice(0, this.lines.length - MAX_LINES);
     this.events.emit('line', line);

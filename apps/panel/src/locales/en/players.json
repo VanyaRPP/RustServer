@@ -1,0 +1,59 @@
+{
+  "players.role.owner": "Owner",
+  "players.role.moderator": "Moderator",
+  "players.role.player": "Player",
+
+  "players.banTerm.oneHour": "1 hour",
+  "players.banTerm.oneDay": "1 day",
+  "players.banTerm.sevenDays": "7 days",
+  "players.banTerm.thirtyDays": "30 days",
+  "players.banTerm.permanent": "Permanent",
+
+  "players.actions.kick": "Kick",
+  "players.actions.unmute": "Unmute chat",
+  "players.actions.mute": "Mute chat",
+  "players.actions.unban": "Unban",
+  "players.actions.ban": "Ban",
+  "players.actions.role": "Player role",
+  "players.actions.applyRole": "Apply",
+  "players.actions.reasonPlaceholder": "Reason (optional)",
+
+  "players.kick.reasonLabel": "Kick reason",
+  "players.kick.submit": "Kick",
+
+  "players.ban.reasonLabel": "Ban reason",
+  "players.ban.termLabel": "Ban duration",
+  "players.ban.submit": "Ban",
+
+  "players.steamProfile": "Steam profile",
+
+  "players.byId.title": "Player by Steam ID",
+  "players.byId.hint": "For example, to make a friend a moderator before they join. A Steam ID is the 17-digit number from their profile.",
+
+  "players.serverStopped": "The server is not running. You can still change bans and roles, and they will apply when it starts. Kick and mute are available while the server is running.",
+
+  "players.online.title": "Online · {count}",
+  "players.online.connecting": "Connecting the server console…",
+  "players.online.empty": "Nobody is on the server right now.",
+  "players.online.muted": "Chat muted",
+  "players.online.stats": "{time} in game · ping {ping} · health {health}",
+
+  "players.bans.title": "Bans · {count}",
+  "players.bans.empty": "No bans.",
+  "players.noName": "Unnamed",
+  "players.bans.noReason": "No reason given",
+  "players.bans.until": "until {date}",
+  "players.bans.permanent": "permanently",
+
+  "players.staff.title": "Staff · {count}",
+  "players.staff.empty": "No owners or moderators. An owner can use every admin command in the game (F1); a moderator can use most of them.",
+  "players.staff.online": "online",
+
+  "players.known.title": "Other known players · {count}",
+  "players.known.empty": "Players who have joined the server will appear here while they are offline.",
+  "players.known.banned": "Banned",
+  "players.known.lastSeen": "Last seen: {date}",
+
+  "players.filesNote": "A role takes effect in the game right away. Bans and roles are stored in the server files (cfg/bans.cfg and cfg/users.cfg).",
+  "players.refresh": "Refresh"
+}

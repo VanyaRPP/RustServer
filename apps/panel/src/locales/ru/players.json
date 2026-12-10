@@ -1,0 +1,59 @@
+{
+  "players.role.owner": "Владелец",
+  "players.role.moderator": "Модератор",
+  "players.role.player": "Игрок",
+
+  "players.banTerm.oneHour": "1 час",
+  "players.banTerm.oneDay": "1 день",
+  "players.banTerm.sevenDays": "7 дней",
+  "players.banTerm.thirtyDays": "30 дней",
+  "players.banTerm.permanent": "Навсегда",
+
+  "players.actions.kick": "Кик",
+  "players.actions.unmute": "Включить чат",
+  "players.actions.mute": "Выключить чат",
+  "players.actions.unban": "Разбанить",
+  "players.actions.ban": "Бан",
+  "players.actions.role": "Роль игрока",
+  "players.actions.applyRole": "Применить",
+  "players.actions.reasonPlaceholder": "Причина (необязательно)",
+
+  "players.kick.reasonLabel": "Причина кика",
+  "players.kick.submit": "Кикнуть",
+
+  "players.ban.reasonLabel": "Причина бана",
+  "players.ban.termLabel": "Длительность бана",
+  "players.ban.submit": "Забанить",
+
+  "players.steamProfile": "Профиль в Steam",
+
+  "players.byId.title": "Игрок по Steam ID",
+  "players.byId.hint": "Например, чтобы дать другу модератора ещё до того, как он зайдёт. Steam ID — 17 цифр из его профиля.",
+
+  "players.serverStopped": "Сервер не запущен. Баны и роли можно менять и сейчас — они применятся при запуске. Кик и чат доступны, когда сервер работает.",
+
+  "players.online.title": "Онлайн · {count}",
+  "players.online.connecting": "Подключаю консоль сервера…",
+  "players.online.empty": "Сейчас на сервере никого нет.",
+  "players.online.muted": "Чат выключен",
+  "players.online.stats": "{time} в игре · пинг {ping} · здоровье {health}",
+
+  "players.bans.title": "Баны · {count}",
+  "players.bans.empty": "Банов нет.",
+  "players.noName": "Без имени",
+  "players.bans.noReason": "Без причины",
+  "players.bans.until": "до {date}",
+  "players.bans.permanent": "навсегда",
+
+  "players.staff.title": "Администрация · {count}",
+  "players.staff.empty": "Ни владельцев, ни модераторов. Владельцу доступны все админские команды в игре (F1), модератору — большинство.",
+  "players.staff.online": "онлайн",
+
+  "players.known.title": "Другие известные игроки · {count}",
+  "players.known.empty": "Здесь появятся игроки, которые заходили на сервер, когда их нет онлайн.",
+  "players.known.banned": "Бан",
+  "players.known.lastSeen": "Последний раз: {date}",
+
+  "players.filesNote": "Роль в игре действует сразу. Баны и роли хранятся в файлах сервера (cfg/bans.cfg и cfg/users.cfg).",
+  "players.refresh": "Обновить"
+}

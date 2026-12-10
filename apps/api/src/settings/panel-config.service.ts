@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Injectable } from '@nestjs/common';
 import { paths } from '../config';
+import { stripBom } from '../lib/text';
 
 interface PanelConfig {
   rustMapsApiKey?: string;
@@ -24,7 +25,7 @@ export class PanelConfigService {
 
   private async read(): Promise<PanelConfig> {
     try {
-      return JSON.parse((await readFile(paths.panelConfig, 'utf8')).replace(/^﻿/, '')) as PanelConfig;
+      return JSON.parse(stripBom(await readFile(paths.panelConfig, 'utf8'))) as PanelConfig;
     } catch {
       return {};
     }
