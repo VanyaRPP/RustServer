@@ -6,12 +6,12 @@ import type { Msg, OxideStatus } from '@rust-panel/shared';
 import { USER_AGENT, paths } from '../config';
 import { extractZip } from '../lib/processes';
 import { msg } from '../messages';
+import { platform } from '../platform';
 
 // uMod's own download link (umod.org/games/rust/download) redirects to these GitHub releases.
 const RELEASE_API = 'https://api.github.com/repos/OxideMod/Oxide.Rust/releases/latest';
-const LATEST_ZIP = 'https://github.com/OxideMod/Oxide.Rust/releases/latest/download/Oxide.Rust.zip';
-/** The Windows build; Oxide.Rust-linux.zip is for Linux servers. */
-const ASSET = 'Oxide.Rust.zip';
+// Each release has a build per system: Oxide.Rust.zip for Windows, Oxide.Rust-linux.zip for Linux.
+const LATEST_ZIP = `https://github.com/OxideMod/Oxide.Rust/releases/latest/download/${platform.oxideAsset}`;
 
 interface Manifest {
   version: string | null;
@@ -63,7 +63,7 @@ export class OxideService {
     const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT } });
     if (!res.ok) throw new Error(`could not download Oxide (HTTP ${res.status})`);
     await mkdir(paths.downloads, { recursive: true });
-    const zip = path.join(paths.downloads, ASSET);
+    const zip = path.join(paths.downloads, platform.oxideAsset);
     await writeFile(zip, Buffer.from(await res.arrayBuffer()));
 
     onStage(msg('stage.unpacking'));
@@ -91,7 +91,7 @@ export class OxideService {
           tag_name?: string;
           assets?: { name: string; browser_download_url: string }[];
         };
-        const asset = release.assets?.find((a) => a.name === ASSET);
+        const asset = release.assets?.find((a) => a.name === platform.oxideAsset);
         if (asset) return { url: asset.browser_download_url, version: release.tag_name ?? null };
       }
     } catch {

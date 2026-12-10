@@ -10,6 +10,7 @@ import { LogDeduper } from '../lib/log-dedupe';
 import { LogTail } from '../lib/log-tail';
 import { isAlive, isRustProcess, killTree, lanAddresses } from '../lib/processes';
 import { RconClient } from '../lib/rcon-client';
+import { rustEnv, SUPPORTED } from '../platform';
 import { OxideService } from '../oxide/oxide.service';
 import { SettingsService, type ServerSettings } from '../settings/settings.service';
 import { SteamCmdService } from '../steamcmd/steamcmd.service';
@@ -148,6 +149,7 @@ export class ServerService implements OnModuleInit, OnApplicationShutdown {
 
   /** Installs the server, or updates it if it is already installed. */
   async update(): Promise<void> {
+    if (!SUPPORTED) throw conflict('system.unsupportedOs');
     if (this.state !== 'stopped' && this.state !== 'not_installed') {
       throw conflict('server.stopFirst');
     }
@@ -226,6 +228,7 @@ export class ServerService implements OnModuleInit, OnApplicationShutdown {
 
       const child = spawn(paths.rustExe, launchArgs(this.settings), {
         cwd: paths.rust,
+        env: rustEnv(paths.rust),
         detached: true,
         stdio: 'ignore',
         windowsHide: true,

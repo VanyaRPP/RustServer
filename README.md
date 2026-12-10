@@ -11,6 +11,9 @@ whole setup for a friend.
 
 The interface is in English, Ukrainian and Russian; the switch is at the bottom of the sidebar.
 
+It runs on Windows and on Linux. On Linux there is no exe: the panel runs from source and you
+open it in a browser (see [Linux](#linux)). Rust has no server build for macOS.
+
 ## Download
 
 Get `RustPanel.exe` from the [latest release](https://github.com/VanyaRPP/RustServer/releases/latest).
@@ -166,6 +169,65 @@ All commands run from the repository root.
 | `npm run icons -w @rust-panel/desktop` | Renders `apps/desktop/build/icon.svg` into the exe, tray and browser icons |
 | `npm run release:version -- 0.4.0` | Sets the version in every package |
 
+## Linux
+
+Rust Dedicated Server and Oxide both have Linux builds, and the panel installs and runs them the
+same way as on Windows. What you need first (Debian or Ubuntu names):
+
+```bash
+sudo apt install lib32gcc-s1 unzip zip
+```
+
+- `lib32gcc-s1`: SteamCMD is a 32-bit program and needs the system's 32-bit libraries;
+- `unzip` and `zip`: for installing Oxide and for Export / Import;
+- Node.js 22.12 or newer, and at least 10 GB of free disk space.
+
+If one of them is missing, the panel says which and how to install it. Then build and start the
+panel as in [Running from source](#running-from-source). The variable skips downloading Electron,
+which only the Windows app needs:
+
+```bash
+ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm install
+npm run build
+npm start
+```
+
+Use an ordinary user, not root. SteamCMD keeps its own files in `~/Steam`; everything else is in
+`runtime/`, as on Windows.
+
+**On a remote machine**, do not open the panel to the network: it has no login yet. Leave it on
+`127.0.0.1` and reach it through an SSH tunnel from your own computer, then open
+http://localhost:3000 there:
+
+```bash
+ssh -L 3000:127.0.0.1:3000 user@your-server
+```
+
+Players only need the game port (28015/UDP by default) open in the machine's firewall.
+
+**To keep the panel running**, a systemd unit along these lines works (adjust the user and
+paths). `KillMode=process` matters: the Rust server is a process of its own, and without it
+systemd would stop the server every time the panel restarts.
+
+```ini
+[Unit]
+Description=Rust Panel
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=rust
+WorkingDirectory=/home/rust/RustServer
+ExecStart=/usr/bin/node apps/api/dist/main.js
+Restart=on-failure
+KillMode=process
+
+[Install]
+WantedBy=multi-user.target
+```
+
+An archive exported on Windows imports on Linux and the other way round.
+
 ## Releases
 
 A release is a tag. GitHub Actions (`.github/workflows/release.yml`) builds the exe on Windows
@@ -194,6 +256,10 @@ A monorepo on npm workspaces:
 
 In production this is **one process**: Nest serves both `/api` and the panel's static pages.
 State and the log reach the browser over Server-Sent Events (`/api/events`).
+
+What differs between Windows and Linux (file names, SteamCMD's download, the Oxide build, the
+server's environment) is in `apps/api/src/platform.ts`; finding and ending processes and packing
+archives are in `apps/api/src/lib/processes.ts`.
 
 API modules (`apps/api/src`):
 

@@ -34,6 +34,10 @@
   "steam.downloading": "Загружаю SteamCMD с сайта Valve…",
   "steam.ready": "SteamCMD готов.",
   "steam.retry": "SteamCMD не подтвердил успех — пробую ещё раз…",
+  "steam.needs32bit": "SteamCMD не запускается: ему нужны 32-битные системные библиотеки. На Debian или Ubuntu выполни: sudo apt install lib32gcc-s1",
+
+  "system.zipTools": "Для этого нужны программы unzip и zip. На Debian или Ubuntu выполни: sudo apt install unzip zip",
+  "system.unsupportedOs": "Сервер Rust работает только на Windows и Linux.",
 
   "stage.preparing": "Подготовка",
   "stage.steamConnecting": "Подключение к Steam",

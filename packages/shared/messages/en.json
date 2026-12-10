@@ -34,6 +34,10 @@
   "steam.downloading": "Downloading SteamCMD from Valve…",
   "steam.ready": "SteamCMD is ready.",
   "steam.retry": "SteamCMD did not confirm success; trying once more…",
+  "steam.needs32bit": "SteamCMD cannot start: it needs the 32-bit system libraries. On Debian or Ubuntu run: sudo apt install lib32gcc-s1",
+
+  "system.zipTools": "This needs the unzip and zip programs. On Debian or Ubuntu run: sudo apt install unzip zip",
+  "system.unsupportedOs": "Rust Dedicated Server runs only on Windows and Linux.",
 
   "stage.preparing": "Preparing",
   "stage.steamConnecting": "Connecting to Steam",

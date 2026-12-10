@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { platform } from './platform';
 
 // Compiled code runs from apps/api/dist, so the repository root is three levels up.
 export const ROOT = path.resolve(__dirname, '..', '..', '..');
@@ -18,15 +19,13 @@ export const RUNTIME_DIR = path.resolve(process.env.PANEL_RUNTIME_DIR ?? path.jo
 /** Steam app id of Rust Dedicated Server. */
 export const RUST_APP_ID = 258550;
 
-/** Official SteamCMD download for Windows. */
-export const STEAMCMD_URL = 'https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip';
-
+// Names that differ between Windows and Linux come from platform.ts.
 export const paths = {
   steamcmd: path.join(RUNTIME_DIR, 'steamcmd'),
-  steamcmdExe: path.join(RUNTIME_DIR, 'steamcmd', 'steamcmd.exe'),
-  steamcmdConsoleLog: path.join(RUNTIME_DIR, 'steamcmd', 'logs', 'console_log.txt'),
+  steamcmdExe: path.join(RUNTIME_DIR, 'steamcmd', platform.steamcmdBin),
+  steamcmdConsoleLog: path.join(RUNTIME_DIR, 'steamcmd', platform.steamcmdConsoleLog),
   rust: path.join(RUNTIME_DIR, 'rust'),
-  rustExe: path.join(RUNTIME_DIR, 'rust', 'RustDedicated.exe'),
+  rustExe: path.join(RUNTIME_DIR, 'rust', platform.rustBin),
   /** SteamCMD's record of the installed build. */
   rustManifest: path.join(RUNTIME_DIR, 'rust', 'steamapps', `appmanifest_${RUST_APP_ID}.acf`),
   logs: path.join(RUNTIME_DIR, 'logs'),
@@ -45,7 +44,7 @@ export const paths = {
   /** Written when the panel installs Oxide, so it can put Oxide back after Rust updates. */
   oxideManifest: path.join(RUNTIME_DIR, 'oxide.json'),
   oxideCoreDll: path.join(RUNTIME_DIR, 'rust', 'RustDedicated_Data', 'Managed', 'Oxide.Core.dll'),
-  // Oxide keeps its own files in "oxide" next to RustDedicated.exe.
+  // Oxide keeps its own files in "oxide" next to the server's executable.
   oxideRoot: path.join(RUNTIME_DIR, 'rust', 'oxide'),
   oxidePlugins: path.join(RUNTIME_DIR, 'rust', 'oxide', 'plugins'),
   /** Previous versions of files the panel overwrote. */

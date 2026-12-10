@@ -4,10 +4,11 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Injectable } from '@nestjs/common';
 import type { Msg } from '@rust-panel/shared';
-import { RUST_APP_ID, STEAMCMD_URL, paths } from '../config';
+import { RUST_APP_ID, paths } from '../config';
 import { LogTail } from '../lib/log-tail';
-import { extractZip } from '../lib/processes';
-import { msg, type MessageCode } from '../messages';
+import { extractTarGz, extractZip } from '../lib/processes';
+import { msg, PanelException, type MessageCode } from '../messages';
+import { IS_WINDOWS, platform } from '../platform';
 
 /** How a SteamCMD run ended: files changed, nothing to do, or failure. */
 export type UpdateResult = 'installed' | 'up_to_date' | 'failed';
@@ -31,6 +32,14 @@ const BUILD_RE = /"buildid"\s+"(\d+)"/;
 /** The public branch in `app_info_print` output: "branches" { "public" { "buildid" "…" … } }. */
 const PUBLIC_BRANCH_RE = /"branches"\s*\{\s*"public"\s*\{([^}]*)\}/;
 const INFO_TIMEOUT_MS = 120_000;
+
+/**
+ * On Linux, steamcmd.sh starts a 32-bit program. Without the system's 32-bit libraries the shell
+ * cannot run it and exits with "command not found" (127) or "cannot execute" (126).
+ */
+function checkCouldStart(code: number | null): void {
+  if (!IS_WINDOWS && (code === 126 || code === 127)) throw new PanelException(500, 'steam.needs32bit');
+}
 
 /** SteamCMD: downloads itself on first use, then installs and updates Rust Dedicated Server. */
 @Injectable()
@@ -85,9 +94,14 @@ export class SteamCmdService {
         clearTimeout(timer);
         reject(err);
       });
-      child.once('close', () => {
+      child.once('close', (code) => {
         clearTimeout(timer);
-        resolve(output);
+        try {
+          checkCouldStart(code);
+          resolve(output);
+        } catch (err) {
+          reject(err);
+        }
       });
     });
   }
@@ -98,15 +112,20 @@ export class SteamCmdService {
 
     await mkdir(paths.steamcmd, { recursive: true });
     log(msg('steam.downloading'));
-    const res = await fetch(STEAMCMD_URL);
+    const res = await fetch(platform.steamcmdUrl);
     if (!res.ok) throw new Error(`could not download SteamCMD (HTTP ${res.status})`);
 
-    const zip = path.join(paths.steamcmd, 'steamcmd.zip');
-    await writeFile(zip, Buffer.from(await res.arrayBuffer()));
-    await extractZip(zip, paths.steamcmd);
-    await rm(zip, { force: true });
+    // steamcmd.zip for Windows, steamcmd_linux.tar.gz for Linux.
+    const archive = path.join(paths.steamcmd, path.basename(new URL(platform.steamcmdUrl).pathname));
+    await writeFile(archive, Buffer.from(await res.arrayBuffer()));
+    try {
+      if (archive.endsWith('.zip')) await extractZip(archive, paths.steamcmd);
+      else await extractTarGz(archive, paths.steamcmd);
+    } finally {
+      await rm(archive, { force: true });
+    }
 
-    if (!existsSync(paths.steamcmdExe)) throw new Error('the SteamCMD archive has no steamcmd.exe');
+    if (!existsSync(paths.steamcmdExe)) throw new Error(`the SteamCMD archive has no ${platform.steamcmdBin}`);
     log(msg('steam.ready'));
   }
 
@@ -167,6 +186,7 @@ export class SteamCmdService {
       await tail.stop();
     }
 
+    checkCouldStart(code);
     if (code !== 0) onLine(`SteamCMD exited with code ${code}`);
     return result;
   }

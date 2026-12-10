@@ -11,6 +11,9 @@
 
 Інтерфейс є англійською, українською та російською; перемикач — унизу бічної панелі.
 
+Працює на Windows і на Linux. На Linux exe немає: панель запускається з коду, а відкриваєш її в
+браузері (див. [Linux](#linux)). Для macOS серверної збірки Rust не існує.
+
 ## Завантажити
 
 Візьми `RustPanel.exe` з [останнього релізу](https://github.com/VanyaRPP/RustServer/releases/latest).
@@ -151,6 +154,65 @@ npm start
 | `npm run icons -w @rust-panel/desktop` | Рендерить `apps/desktop/build/icon.svg` в іконки exe, трею та браузера |
 | `npm run release:version -- 0.4.0` | Ставить версію в усіх пакетах |
 
+## Linux
+
+Сервер Rust і Oxide мають збірки для Linux, і панель встановлює та запускає їх так само, як на
+Windows. Що потрібно спершу (назви пакетів для Debian чи Ubuntu):
+
+```bash
+sudo apt install lib32gcc-s1 unzip zip
+```
+
+- `lib32gcc-s1`: SteamCMD — 32-бітна програма, їй потрібні 32-бітні системні бібліотеки;
+- `unzip` і `zip`: для встановлення Oxide та для «Експорт / Імпорт»;
+- Node.js 22.12 або новіший і щонайменше 10 ГБ вільного місця на диску.
+
+Якщо чогось бракує, панель каже, чого саме і як це встановити. Далі збери й запусти панель, як у
+розділі [Запуск із коду](#запуск-із-коду). Змінна вимикає завантаження Electron, який потрібен
+лише програмі для Windows:
+
+```bash
+ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm install
+npm run build
+npm start
+```
+
+Запускай від звичайного користувача, не від root. SteamCMD тримає власні файли в `~/Steam`; усе
+інше — у `runtime/`, як на Windows.
+
+**На віддаленій машині** не відкривай панель у мережу: входу за паролем ще немає. Лиши її на
+`127.0.0.1` і заходь через SSH-тунель зі свого комп'ютера, а потім відкрий там
+http://localhost:3000:
+
+```bash
+ssh -L 3000:127.0.0.1:3000 user@your-server
+```
+
+Гравцям потрібен лише порт гри (типово 28015/UDP), відкритий у фаєрволі машини.
+
+**Щоб панель працювала постійно**, підійде приблизно такий юніт systemd (підстав свого
+користувача і шляхи). `KillMode=process` тут важливий: сервер Rust — окремий процес, і без цього
+рядка systemd зупиняв би сервер щоразу, коли перезапускається панель.
+
+```ini
+[Unit]
+Description=Rust Panel
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=rust
+WorkingDirectory=/home/rust/RustServer
+ExecStart=/usr/bin/node apps/api/dist/main.js
+Restart=on-failure
+KillMode=process
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Архів, експортований на Windows, імпортується на Linux і навпаки.
+
 ## Релізи
 
 Реліз — це тег. GitHub Actions (`.github/workflows/release.yml`) збирає exe на Windows і
@@ -179,6 +241,10 @@ git push origin main v0.4.0
 
 У робочому режимі це **один процес**: Nest віддає і `/api`, і статичні сторінки панелі.
 Стан і лог передаються в браузер через Server-Sent Events (`/api/events`).
+
+Відмінності між Windows і Linux (назви файлів, завантаження SteamCMD, збірка Oxide, оточення
+сервера) зібрані в `apps/api/src/platform.ts`; пошук і завершення процесів та пакування архівів —
+у `apps/api/src/lib/processes.ts`.
 
 Модулі API (`apps/api/src`):
 

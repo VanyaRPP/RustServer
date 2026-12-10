@@ -6,7 +6,7 @@ import type { ExportFile, ImportPreview, ImportResult, TransferManifest } from '
 import { PANEL_VERSION, paths } from '../config';
 import { ConsoleService } from '../console/console.service';
 import { createZip, extractZip } from '../lib/processes';
-import { badRequest, conflict, msg, notFound } from '../messages';
+import { badRequest, conflict, msg, notFound, PanelException } from '../messages';
 import { OxideService } from '../oxide/oxide.service';
 import { PluginsService } from '../plugins/plugins.service';
 import { ServerService } from '../server/server.service';
@@ -186,8 +186,10 @@ export class TransferService implements OnModuleInit {
     try {
       await mkdir(dir, { recursive: true });
       await extractZip(uploadedZip, dir);
-    } catch {
+    } catch (err) {
       await rm(dir, { recursive: true, force: true });
+      // A message of our own (no unzip on this Linux machine) says more than "not an archive".
+      if (err instanceof PanelException) throw err;
       throw badRequest('transfer.notArchive');
     } finally {
       await rm(uploadedZip, { force: true });
