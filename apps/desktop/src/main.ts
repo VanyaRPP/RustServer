@@ -18,11 +18,16 @@ let tray: Tray | null = null;
 let quitting = false;
 let trayHintShown = false;
 
-/** Where SteamCMD, the Rust server and the panel's settings live. */
+/**
+ * Where SteamCMD, the Rust server and the panel's settings live: "runtime" next to the exe if a
+ * panel already uses it (the exe dropped into a checkout of this repository), else "RustPanel-data".
+ */
 function dataDir(): string {
   if (process.env.PANEL_RUNTIME_DIR) return path.resolve(process.env.PANEL_RUNTIME_DIR);
   // The portable exe unpacks itself to a temp folder; electron-builder says where the exe really is.
   const exeDir = process.env.PORTABLE_EXECUTABLE_DIR ?? path.dirname(app.getPath('exe'));
+  const existing = path.join(exeDir, 'runtime');
+  if (existsSync(path.join(existing, 'settings.json'))) return existing;
   return path.join(exeDir, 'RustPanel-data');
 }
 

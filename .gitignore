@@ -18,3 +18,4 @@ runtime/
 # Desktop app build output
 apps/desktop/dist/
 apps/desktop/release/
+/RustPanel.exe
