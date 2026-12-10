@@ -83,6 +83,8 @@ export class PluginsService {
     const existed = existsSync(file);
     await mkdir(paths.oxidePlugins, { recursive: true });
     await writeFile(file, plugin.source, 'utf8');
+    // Lets the updates check drop this plugin from its list without asking uMod again.
+    this.log.events.emit('plugin-changed', plugin.name);
 
     const when = this.server.isRunning()
       ? 'Oxide завантажить його за кілька секунд.'
@@ -95,6 +97,7 @@ export class PluginsService {
     const file = pluginFile(name);
     if (!existsSync(file)) throw new NotFoundException('Такого плагіна немає.');
     await rm(file);
+    this.log.events.emit('plugin-changed', name);
     this.log.write('panel', `Видалено плагін ${name}. Його налаштування й дані лишилися в oxide/config і oxide/data.`);
   }
 
@@ -123,7 +126,8 @@ export class PluginsService {
     }
   }
 
-  private async readInstalled(): Promise<Omit<InstalledPlugin, 'loaded'>[]> {
+  /** Plugins in oxide/plugins with their [Info] title, author and version. */
+  async readInstalled(): Promise<Omit<InstalledPlugin, 'loaded'>[]> {
     let files: string[];
     try {
       files = await readdir(paths.oxidePlugins);

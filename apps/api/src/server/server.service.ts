@@ -95,6 +95,8 @@ export class ServerService implements OnModuleInit, OnApplicationShutdown {
   private rconConnecting = false;
   private timers: ReturnType<typeof setInterval>[] = [];
   private stopTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The background task in progress (install, update, Oxide), for callers that wait on it. */
+  private taskRun: Promise<void> | null = null;
 
   constructor(
     private readonly log: ConsoleService,
@@ -159,7 +161,7 @@ export class ServerService implements OnModuleInit, OnApplicationShutdown {
     }
     const kind = this.state === 'not_installed' ? 'install' : 'update';
     this.beginTask(kind, kind === 'install' ? 'installing' : 'updating');
-    void this.runTask(() => this.updateRust(kind));
+    this.taskRun = this.runTask(() => this.updateRust(kind));
   }
 
   /** Installs (or reinstalls) Oxide over the server files. */
@@ -172,7 +174,34 @@ export class ServerService implements OnModuleInit, OnApplicationShutdown {
       );
     }
     this.beginTask('oxide', 'updating');
-    void this.runTask(() => this.installOxideFiles());
+    this.taskRun = this.runTask(() => this.installOxideFiles());
+  }
+
+  /** Updates Rust and waits for it, Oxide reinstall included. Never rejects: check the result. */
+  async updateAndWait(): Promise<void> {
+    await this.update();
+    await this.taskRun;
+  }
+
+  async installOxideAndWait(): Promise<void> {
+    await this.installOxide();
+    await this.taskRun;
+  }
+
+  /** Stops the server (saving the world) and waits until the process is gone. */
+  async stopAndWait(timeoutMs = 180_000): Promise<void> {
+    if (!this.isActive()) return;
+    if (this.state !== 'stopping') await this.stop();
+    await this.waitFor(() => !this.isActive(), timeoutMs);
+  }
+
+  isInstalled(): boolean {
+    return existsSync(paths.rustExe);
+  }
+
+  /** An install, update or Oxide task is running (and SteamCMD with it). */
+  isBusy(): boolean {
+    return this.task !== null;
   }
 
   isRunning(): boolean {
@@ -469,6 +498,27 @@ export class ServerService implements OnModuleInit, OnApplicationShutdown {
     this.currentMap = { seed: settings.seed, size: settings.worldSize, imageUrl, capturedAt: new Date().toISOString() };
     this.log.statusChanged();
     await writeFile(paths.currentMap, JSON.stringify(this.currentMap, null, 2) + '\n', 'utf8').catch(() => {});
+  }
+
+  /** Resolves once `done()` holds, checking on every status change. */
+  private waitFor(done: () => boolean, timeoutMs: number): Promise<void> {
+    return new Promise((resolve, reject) => {
+      if (done()) return resolve();
+      const check = () => {
+        if (!done()) return;
+        cleanup();
+        resolve();
+      };
+      const timer = setTimeout(() => {
+        cleanup();
+        reject(new Error('сервер не відповів вчасно'));
+      }, timeoutMs);
+      const cleanup = () => {
+        clearTimeout(timer);
+        this.log.events.off('status', check);
+      };
+      this.log.events.on('status', check);
+    });
   }
 
   private setState(state: ServerState): void {

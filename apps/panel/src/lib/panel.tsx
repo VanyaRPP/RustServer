@@ -1,9 +1,12 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import type { ConsoleLine, PanelStatus } from '@rust-panel/shared';
+import type { ConsoleLine, PanelStatus, UpdatesStatus } from '@rust-panel/shared';
+import { get } from './api';
 
 const MAX_LINES = 2000;
+const UPDATES_IDLE_MS = 60_000;
+const UPDATES_BUSY_MS = 2_000;
 
 interface PanelState {
   /** The event stream is open. */
@@ -11,15 +14,19 @@ interface PanelState {
   status: PanelStatus | null;
   lines: ConsoleLine[];
   clearLines: () => void;
+  updates: UpdatesStatus | null;
+  setUpdates: (updates: UpdatesStatus) => void;
+  refreshUpdates: () => Promise<void>;
 }
 
 const PanelContext = createContext<PanelState | null>(null);
 
-/** Keeps one event stream to the API and shares its status and console lines. */
+/** Keeps one event stream to the API and shares its status and console lines, plus update info. */
 export function PanelProvider({ children }: { children: ReactNode }) {
   const [connected, setConnected] = useState(false);
   const [status, setStatus] = useState<PanelStatus | null>(null);
   const [lines, setLines] = useState<ConsoleLine[]>([]);
+  const [updates, setUpdates] = useState<UpdatesStatus | null>(null);
 
   useEffect(() => {
     const source = new EventSource('/api/events');
@@ -48,8 +55,27 @@ export function PanelProvider({ children }: { children: ReactNode }) {
     return () => source.close();
   }, []);
 
+  const refreshUpdates = useCallback(async () => {
+    try {
+      setUpdates(await get<UpdatesStatus>('/api/updates'));
+    } catch {
+      // Shown as "not checked yet"; the next poll tries again.
+    }
+  }, []);
+
+  // Often while a check or an update runs, rarely otherwise.
+  const updatesBusy = Boolean(updates?.applying || updates?.checking);
+  useEffect(() => {
+    void refreshUpdates();
+    const timer = setInterval(refreshUpdates, updatesBusy ? UPDATES_BUSY_MS : UPDATES_IDLE_MS);
+    return () => clearInterval(timer);
+  }, [updatesBusy, refreshUpdates]);
+
   const clearLines = useCallback(() => setLines([]), []);
-  const value = useMemo(() => ({ connected, status, lines, clearLines }), [connected, status, lines, clearLines]);
+  const value = useMemo(
+    () => ({ connected, status, lines, clearLines, updates, setUpdates, refreshUpdates }),
+    [connected, status, lines, clearLines, updates, refreshUpdates],
+  );
 
   return <PanelContext.Provider value={value}>{children}</PanelContext.Provider>;
 }

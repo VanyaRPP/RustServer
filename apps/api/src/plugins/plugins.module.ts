@@ -8,5 +8,6 @@ import { PluginsService } from './plugins.service';
   imports: [OxideModule, ServerModule],
   controllers: [PluginsController],
   providers: [PluginsService],
+  exports: [PluginsService],
 })
 export class PluginsModule {}

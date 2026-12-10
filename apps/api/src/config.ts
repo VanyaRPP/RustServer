@@ -27,6 +27,8 @@ export const paths = {
   steamcmdConsoleLog: path.join(RUNTIME_DIR, 'steamcmd', 'logs', 'console_log.txt'),
   rust: path.join(RUNTIME_DIR, 'rust'),
   rustExe: path.join(RUNTIME_DIR, 'rust', 'RustDedicated.exe'),
+  /** SteamCMD's record of the installed build. */
+  rustManifest: path.join(RUNTIME_DIR, 'rust', 'steamapps', `appmanifest_${RUST_APP_ID}.acf`),
   logs: path.join(RUNTIME_DIR, 'logs'),
   rustLog: path.join(RUNTIME_DIR, 'logs', 'rust.log'),
   settings: path.join(RUNTIME_DIR, 'settings.json'),

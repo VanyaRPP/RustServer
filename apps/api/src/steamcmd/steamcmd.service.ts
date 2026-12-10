@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Injectable } from '@nestjs/common';
 import { RUST_APP_ID, STEAMCMD_URL, paths } from '../config';
@@ -24,10 +24,70 @@ const PROGRESS_RE = /Update state \(0x[0-9a-f]+\) ([a-z ]+?), progress: ([\d.]+)
 const SUCCESS_RE = new RegExp(`Success! App '${RUST_APP_ID}' (fully installed|already up to date)`, 'i');
 /** "[2026-12-10 01:44:13] " at the start of each console_log.txt line. */
 const LOG_TIMESTAMP_RE = /^\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\]\s*/;
+const BUILD_RE = /"buildid"\s+"(\d+)"/;
+/** The public branch in `app_info_print` output: "branches" { "public" { "buildid" "…" … } }. */
+const PUBLIC_BRANCH_RE = /"branches"\s*\{\s*"public"\s*\{([^}]*)\}/;
+const INFO_TIMEOUT_MS = 120_000;
 
 /** SteamCMD: downloads itself on first use, then installs and updates Rust Dedicated Server. */
 @Injectable()
 export class SteamCmdService {
+  /** One SteamCMD at a time: two would fight over SteamCMD's own files. */
+  private queue: Promise<unknown> = Promise.resolve();
+
+  private exclusive<T>(work: () => Promise<T>): Promise<T> {
+    const run = this.queue.then(work, work);
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
+
+  /** The installed build, from SteamCMD's app manifest; null before the first install. */
+  async installedRustBuild(): Promise<string | null> {
+    try {
+      return BUILD_RE.exec(await readFile(paths.rustManifest, 'utf8'))?.[1] ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** The latest public build on Steam. Asks SteamCMD, which takes a few seconds. */
+  async latestRustBuild(): Promise<{ buildId: string; updatedAt: string | null }> {
+    if (!existsSync(paths.steamcmdExe)) throw new Error('SteamCMD ще не встановлено');
+    const output = await this.exclusive(() =>
+      this.capture(['+login', 'anonymous', '+app_info_update', '1', '+app_info_print', String(RUST_APP_ID), '+quit']),
+    );
+    const branch = PUBLIC_BRANCH_RE.exec(output)?.[1] ?? '';
+    const buildId = BUILD_RE.exec(branch)?.[1];
+    if (!buildId) throw new Error('SteamCMD не повідомив номер останньої збірки');
+    const updated = /"timeupdated"\s+"(\d+)"/.exec(branch)?.[1];
+    return { buildId, updatedAt: updated ? new Date(Number(updated) * 1000).toISOString() : null };
+  }
+
+  /** Runs SteamCMD and returns everything it printed. Its piped output arrives when it exits. */
+  private capture(args: string[]): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const child = spawn(paths.steamcmdExe, args, {
+        cwd: paths.steamcmd,
+        windowsHide: true,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      let output = '';
+      child.stdout!.setEncoding('utf8').on('data', (chunk: string) => (output += chunk));
+      child.stderr!.setEncoding('utf8').on('data', (chunk: string) => (output += chunk));
+      const timer = setTimeout(() => {
+        child.kill();
+        reject(new Error('SteamCMD не відповів за 2 хвилини'));
+      }, INFO_TIMEOUT_MS);
+      child.once('error', (err) => {
+        clearTimeout(timer);
+        reject(err);
+      });
+      child.once('close', () => {
+        clearTimeout(timer);
+        resolve(output);
+      });
+    });
+  }
   /** Downloads and unpacks SteamCMD into runtime/steamcmd, unless it is already there. */
   async ensureInstalled(log: (text: string) => void): Promise<void> {
     if (existsSync(paths.steamcmdExe)) return;
@@ -47,7 +107,14 @@ export class SteamCmdService {
   }
 
   /** Installs or updates Rust Dedicated Server. Success counts only when SteamCMD reports it. */
-  async updateRust(
+  updateRust(
+    onLine: (text: string) => void,
+    onProgress: (stage: string, progress: number | null) => void,
+  ): Promise<UpdateResult> {
+    return this.exclusive(() => this.runUpdate(onLine, onProgress));
+  }
+
+  private async runUpdate(
     onLine: (text: string) => void,
     onProgress: (stage: string, progress: number | null) => void,
   ): Promise<UpdateResult> {

@@ -5,6 +5,7 @@ import type { CurrentMap, PanelStatus, ServerInfo, TaskInfo } from '@rust-panel/
 import { post } from '@/lib/api';
 import { usePanel } from '@/lib/panel';
 import { Button, Card, Dot, formatDuration, STATE_LABEL } from './ui';
+import { UpdatesCard } from './updates/UpdatesCard';
 
 type Action = 'update' | 'start' | 'stop' | 'restart';
 
@@ -224,6 +225,7 @@ export function Overview() {
   return (
     <div className="grid max-w-4xl gap-4 sm:grid-cols-2">
       <ServerCard status={status} />
+      <UpdatesCard />
       {status.server.map && <MapCard map={status.server.map} />}
       <ConnectCard connect={status.connect} />
       <Card title="Панель">

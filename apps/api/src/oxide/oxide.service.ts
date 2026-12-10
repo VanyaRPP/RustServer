@@ -32,6 +32,11 @@ export class OxideService {
     };
   }
 
+  /** The latest Oxide release tag on GitHub; null if GitHub does not answer. */
+  async latestVersion(): Promise<string | null> {
+    return (await this.latestRelease()).version;
+  }
+
   /** Oxide was installed through the panel, so it should come back after Rust updates. */
   async isWanted(): Promise<boolean> {
     return (await this.readManifest()) !== null;

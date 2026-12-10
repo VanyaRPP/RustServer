@@ -140,6 +140,47 @@ export interface RustMapsLimits {
   concurrent: { current: number; allowed: number };
 }
 
+// --- Updates ---
+
+export interface RustUpdateInfo {
+  installedBuild: string | null;
+  latestBuild: string;
+  /** When Steam's public branch last changed. */
+  releasedAt: string | null;
+  updateAvailable: boolean;
+}
+
+export interface OxideUpdateInfo {
+  installed: string | null;
+  latest: string | null;
+  updateAvailable: boolean;
+}
+
+/** An installed plugin with a newer release on uMod. */
+export interface PluginUpdateInfo {
+  name: string;
+  title: string;
+  slug: string;
+  installed: string;
+  latest: string;
+}
+
+export interface UpdatesStatus {
+  checking: boolean;
+  /** "Update all" is running; `stage` says what it is doing. */
+  applying: boolean;
+  stage: string | null;
+  checkedAt: string | null;
+  errors: string[];
+  /** null when the server is not installed. */
+  rust: RustUpdateInfo | null;
+  /** null when Oxide is not installed. */
+  oxide: OxideUpdateInfo | null;
+  plugins: PluginUpdateInfo[];
+  /** Any of the above has an update. */
+  available: boolean;
+}
+
 // --- Players ---
 
 export type PlayerRole = 'owner' | 'moderator' | 'player';

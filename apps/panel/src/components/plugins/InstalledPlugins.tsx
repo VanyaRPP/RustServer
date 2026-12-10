@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import type { InstalledPlugin } from '@rust-panel/shared';
-import { del, errorMessage } from '@/lib/api';
+import { del, errorMessage, post } from '@/lib/api';
+import { usePanel } from '@/lib/panel';
 import { Button, Card } from '../ui';
 import { ConfigEditor } from './ConfigEditor';
 
@@ -34,6 +35,23 @@ function PluginRow({
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { updates, refreshUpdates } = usePanel();
+  const update = updates?.plugins.find((u) => u.name === plugin.name);
+
+  const upgrade = async () => {
+    if (!update) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await post('/api/plugins/install', { slug: update.slug });
+      await refreshUpdates();
+      onChanged();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const remove = async () => {
     if (!window.confirm(`Видалити плагін «${plugin.title}»? Його налаштування й дані залишаться.`)) return;
@@ -64,6 +82,11 @@ function PluginRow({
           {plugin.description && <p className="mt-1 text-sm text-zinc-400">{plugin.description}</p>}
         </div>
         <div className="flex shrink-0 gap-2">
+          {update && (
+            <Button variant="primary" disabled={busy} onClick={upgrade}>
+              Оновити до v{update.latest}
+            </Button>
+          )}
           {plugin.hasConfig && (
             <Button disabled={busy} onClick={() => setEditing((v) => !v)}>
               {editing ? 'Сховати налаштування' : 'Налаштування'}

@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { PAGES, pageForPath } from '@/lib/pages';
 import { usePanel } from '@/lib/panel';
 import { Dot, STATE_LABEL } from './ui';
+import { UpdatesBanner } from './updates/UpdatesBanner';
 
 /** Sidebar, connection banner and page heading around every page. */
 export function Shell({ children }: { children: ReactNode }) {
@@ -56,6 +57,7 @@ export function Shell({ children }: { children: ReactNode }) {
             Немає зв’язку з панеллю. Перепідключаюся…
           </p>
         )}
+        <UpdatesBanner />
         {page && <h1 className="mb-6 text-xl font-semibold">{page.label}</h1>}
         {children}
       </main>

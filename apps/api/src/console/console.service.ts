@@ -9,7 +9,8 @@ const MAX_LINES = 2000;
  * The panel console: recent lines for the browser, plus panel-wide events.
  * Events on `events`:
  * - `line` (ConsoleLine): a new console line;
- * - `status`: something in the panel status changed.
+ * - `status`: something in the panel status changed;
+ * - `plugin-changed` (name): a plugin was installed, updated or removed.
  */
 @Injectable()
 export class ConsoleService {

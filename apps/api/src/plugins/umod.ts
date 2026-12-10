@@ -79,6 +79,15 @@ export async function searchCatalog(query: string, page: number): Promise<Catalo
   return result;
 }
 
+/** Finds a Rust plugin by its class name ("GatherManager"); null when uMod has none. */
+export async function findPluginByName(name: string): Promise<{ slug: string; title: string; version: string } | null> {
+  const params = new URLSearchParams({ query: name, page: '1' });
+  params.append('categories[]', 'rust');
+  const json = (await (await fetchUmod(`${UMOD}/plugins/search.json?${params}`)).json()) as UmodSearch;
+  const hit = json.data.find((p) => p.name === name);
+  return hit ? { slug: hit.slug, title: hit.title, version: hit.latest_release_version ?? '' } : null;
+}
+
 export interface PluginDownload {
   /** Class and file name, such as "GatherManager". */
   name: string;
