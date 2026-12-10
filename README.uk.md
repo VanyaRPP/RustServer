@@ -16,7 +16,7 @@
 
 ## Завантажити
 
-Візьми `RustPanel.exe` з [останнього релізу](https://github.com/VanyaRPP/RustServer/releases/latest).
+Візьми `RustPanel.exe` з [останнього релізу](https://github.com/VanyaRPP/EasyRustServer/releases/latest).
 Він portable: без встановлення, близько 110 МБ.
 
 1. Поклади exe в папку на диску, де є близько 7 ГБ. Сервер і всі дані ляжуть у `RustPanel-data`

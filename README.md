@@ -16,7 +16,7 @@ open it in a browser (see [Linux](#linux)). Rust has no server build for macOS.
 
 ## Download
 
-Get `RustPanel.exe` from the [latest release](https://github.com/VanyaRPP/RustServer/releases/latest).
+Get `RustPanel.exe` from the [latest release](https://github.com/VanyaRPP/EasyRustServer/releases/latest).
 It is portable: no installer, about 110 MB.
 
 1. Put the exe in a folder on a disk with about 7 GB free. The server and all data go into
