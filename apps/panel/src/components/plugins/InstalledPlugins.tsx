@@ -5,7 +5,8 @@ import type { InstalledPlugin } from '@rust-panel/shared';
 import { del, errorMessage, post } from '@/lib/api';
 import { usePanel } from '@/lib/panel';
 import { Button, Card } from '../ui';
-import { ConfigEditor } from './ConfigEditor';
+import { PluginFiles } from './PluginFiles';
+import { PLUGIN_EXTRAS } from './pluginExtras';
 
 function LoadedBadge({ loaded }: { loaded: boolean | null }) {
   if (loaded === null) return null;
@@ -32,11 +33,12 @@ function PluginRow({
   serverRunning: boolean;
   onChanged: () => void;
 }) {
-  const [editing, setEditing] = useState(false);
+  const [managing, setManaging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { updates, refreshUpdates } = usePanel();
   const update = updates?.plugins.find((u) => u.name === plugin.name);
+  const Extras = PLUGIN_EXTRAS[plugin.name];
 
   const upgrade = async () => {
     if (!update) return;
@@ -87,18 +89,21 @@ function PluginRow({
               Оновити до v{update.latest}
             </Button>
           )}
-          {plugin.hasConfig && (
-            <Button disabled={busy} onClick={() => setEditing((v) => !v)}>
-              {editing ? 'Сховати налаштування' : 'Налаштування'}
-            </Button>
-          )}
+          <Button disabled={busy} onClick={() => setManaging((v) => !v)}>
+            {managing ? 'Сховати' : 'Керування'}
+          </Button>
           <Button variant="danger" disabled={busy} onClick={remove}>
             Видалити
           </Button>
         </div>
       </div>
       {error && <p className="mt-2 text-sm text-red-300">{error}</p>}
-      {editing && <ConfigEditor name={plugin.name} serverRunning={serverRunning} onClose={() => setEditing(false)} />}
+      {managing && (
+        <div className="mt-3 grid gap-3">
+          {Extras && <Extras ready={serverRunning && plugin.loaded === true} />}
+          <PluginFiles name={plugin.name} />
+        </div>
+      )}
     </li>
   );
 }

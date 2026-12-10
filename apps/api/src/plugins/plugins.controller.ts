@@ -1,7 +1,14 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
-import type { CatalogPage, PluginConfig, PluginsOverview } from '@rust-panel/shared';
+import type {
+  CatalogPage,
+  PluginFile,
+  PluginFileContent,
+  PluginsOverview,
+  PluginToolResult,
+  SaveFileResult,
+} from '@rust-panel/shared';
 import { ServerService } from '../server/server.service';
-import { CatalogQueryDto, InstallPluginDto, SaveConfigDto } from './plugins.dto';
+import { CatalogQueryDto, FileQueryDto, InstallPluginDto, SaveFileDto, ToolDto } from './plugins.dto';
 import { PluginsService } from './plugins.service';
 
 const OK = { ok: true } as const;
@@ -44,14 +51,25 @@ export class PluginsController {
     return OK;
   }
 
-  @Get(':name/config')
-  getConfig(@Param('name') name: string): Promise<PluginConfig> {
-    return this.plugins.getConfig(name);
+  @Get(':name/files')
+  files(@Param('name') name: string): Promise<PluginFile[]> {
+    return this.plugins.listFiles(name);
   }
 
-  @Put(':name/config')
-  async saveConfig(@Param('name') name: string, @Body() body: SaveConfigDto) {
-    await this.plugins.saveConfig(name, body.content);
-    return OK;
+  @Get(':name/file')
+  readFile(@Param('name') name: string, @Query() query: FileQueryDto): Promise<PluginFileContent> {
+    return this.plugins.readPluginFile(name, query.path);
+  }
+
+  /** Saves an edited or imported file; the previous version is backed up. */
+  @Put(':name/file')
+  writeFile(@Param('name') name: string, @Body() body: SaveFileDto): Promise<SaveFileResult> {
+    return this.plugins.writePluginFile(name, body.path, body.content);
+  }
+
+  @Post(':name/tools/:tool')
+  @HttpCode(200)
+  tool(@Param('name') name: string, @Param('tool') tool: string, @Body() body: ToolDto): Promise<PluginToolResult> {
+    return this.plugins.runTool(name, tool, body.arg);
   }
 }

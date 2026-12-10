@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   BadGatewayException,
@@ -8,12 +8,32 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { CatalogPage, ConsoleLine, InstalledPlugin, PluginConfig, PluginsOverview } from '@rust-panel/shared';
+import type {
+  CatalogPage,
+  ConsoleLine,
+  InstalledPlugin,
+  PluginFile,
+  PluginFileContent,
+  PluginsOverview,
+  PluginToolResult,
+  SaveFileResult,
+} from '@rust-panel/shared';
 import { paths } from '../config';
 import { ConsoleService } from '../console/console.service';
 import { OxideService } from '../oxide/oxide.service';
 import { ServerService } from '../server/server.service';
+import { PLUGIN_TOOLS } from './plugin-tools';
 import { downloadPlugin, searchCatalog } from './umod';
+
+/** "config/Name.json" or "data/Name/…/File.json", relative to the oxide folder. */
+const FILE_PATH_RE = /^(config|data)\/[A-Za-z0-9_\-. ]+(\/[A-Za-z0-9_\-. ]+){0,3}\.json$/;
+const MAX_DATA_DEPTH = 3;
+const MAX_FILES = 200;
+
+/** "data/Name.json" or "data/Name_extra.json" (also "-" or "."). `name` is checked by NAME_RE: no regex specials. */
+function isOwnDataFile(name: string, rel: string): boolean {
+  return new RegExp(`^data/${name}([_.-][A-Za-z0-9_\\-. ]*)?\\.json$`).test(rel);
+}
 
 /** Plugin class/file name, such as "GatherManager". Also guards against path tricks. */
 const NAME_RE = /^[A-Za-z0-9_]{1,100}$/;
@@ -101,28 +121,121 @@ export class PluginsService {
     this.log.write('panel', `Видалено плагін ${name}. Його налаштування й дані лишилися в oxide/config і oxide/data.`);
   }
 
-  async getConfig(name: string): Promise<PluginConfig> {
-    const file = configFile(name);
-    if (!existsSync(file)) return { name, exists: false, content: '' };
-    return { name, exists: true, content: await readFile(file, 'utf8') };
+  /**
+   * The plugin's config (oxide/config/<name>.json) and data files: oxide/data/<name>.json,
+   * oxide/data/<name>_….json (or with "-" or "."), and everything in oxide/data/<name>/.
+   */
+  async listFiles(name: string): Promise<PluginFile[]> {
+    if (!NAME_RE.test(name)) throw new BadRequestException('Некоректна назва плагіна.');
+    const files: PluginFile[] = [];
+    const config = await this.fileInfo(`config/${name}.json`);
+    if (config) files.push(config);
+
+    const dataRoot = await readdir(path.join(paths.oxideRoot, 'data'), { withFileTypes: true }).catch(() => []);
+    for (const entry of dataRoot.sort((a, b) => a.name.localeCompare(b.name))) {
+      const rel = `data/${entry.name}`;
+      if (entry.isFile() && isOwnDataFile(name, rel)) {
+        const info = await this.fileInfo(rel);
+        if (info) files.push(info);
+      }
+    }
+    await this.collectData(`data/${name}`, 0, files);
+    return files;
   }
 
-  /** Saves a plugin's config and, if the server is running, reloads the plugin so it takes effect. */
-  async saveConfig(name: string, content: string): Promise<void> {
-    const file = configFile(name);
+  async readPluginFile(name: string, rel: string): Promise<PluginFileContent> {
+    const abs = this.resolveFile(name, rel);
+    const info = await this.fileInfo(rel);
+    if (!info) throw new NotFoundException('Такого файлу немає.');
+    return { ...info, content: await readFile(abs, 'utf8') };
+  }
+
+  /**
+   * Writes a plugin file (an edit or an import). Keeps the previous version under
+   * runtime/backups/plugins and reloads the plugin if the server is running.
+   */
+  async writePluginFile(name: string, rel: string, content: string): Promise<SaveFileResult> {
+    const abs = this.resolveFile(name, rel);
     try {
       JSON.parse(content);
     } catch (err) {
       throw new BadRequestException(`Це не коректний JSON: ${(err as Error).message}`);
     }
-    await mkdir(paths.oxideConfig, { recursive: true });
-    await writeFile(file, content, 'utf8');
 
-    if (this.server.isRunning() && existsSync(pluginFile(name))) {
-      await this.server.runCommand(`oxide.reload ${name}`).catch(() => null);
-      this.log.write('panel', `Налаштування ${name} збережено, плагін перезавантажено.`);
-    } else {
-      this.log.write('panel', `Налаштування ${name} збережено. Вони застосуються під час запуску сервера.`);
+    let backup: string | null = null;
+    if (existsSync(abs)) {
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      const target = path.join(paths.backups, 'plugins', name, stamp, rel);
+      await mkdir(path.dirname(target), { recursive: true });
+      await copyFile(abs, target);
+      backup = path.relative(path.dirname(paths.backups), target).split(path.sep).join('/');
+    }
+    await mkdir(path.dirname(abs), { recursive: true });
+    await writeFile(abs, content, 'utf8');
+
+    const reloaded = this.server.isRunning() && existsSync(pluginFile(name));
+    if (reloaded) await this.server.runCommand(`oxide.reload ${name}`).catch(() => null);
+    this.log.write(
+      'panel',
+      `${name}: збережено ${rel}.` +
+        (reloaded ? ' Плагін перезавантажено.' : ' Зміни застосуються під час запуску сервера.') +
+        (backup ? ` Попередня версія — ${backup}.` : ''),
+    );
+    return { backup, reloaded };
+  }
+
+  /** Runs one of the plugin's known console commands (see plugin-tools.ts). */
+  async runTool(name: string, toolId: string, arg: string | undefined): Promise<PluginToolResult> {
+    const tool = PLUGIN_TOOLS[name]?.[toolId];
+    if (!tool) throw new NotFoundException('У цього плагіна немає такого інструмента.');
+    if (tool.arg && !tool.arg.pattern.test(arg ?? '')) throw new BadRequestException(tool.arg.error);
+    if (!this.server.isRunning()) throw new ConflictException('Запусти сервер: команда виконується на ньому.');
+
+    const plugin = (await this.readInstalled()).find((p) => p.name === name);
+    if (!plugin) throw new ConflictException('Плагін не встановлено.');
+    if (!this.loadedTitles.has(plugin.title)) throw new ConflictException('Oxide ще не завантажив плагін. Подробиці — у консолі.');
+
+    const command = tool.command(arg ?? '');
+    const output = await this.server.runCommand(command);
+    if (output === null) throw new ConflictException('Консоль ще не підключена до сервера.');
+    this.log.write('panel', `${plugin.title}: ${tool.label}.`);
+    return { output };
+  }
+
+  private resolveFile(name: string, rel: string): string {
+    if (!NAME_RE.test(name)) throw new BadRequestException('Некоректна назва плагіна.');
+    if (!FILE_PATH_RE.test(rel) || rel.split('/').some((part) => part === '..' || part === '.')) {
+      throw new BadRequestException('Некоректний шлях до файлу.');
+    }
+    const belongs = rel === `config/${name}.json` || isOwnDataFile(name, rel) || rel.startsWith(`data/${name}/`);
+    if (!belongs) throw new BadRequestException('Цей файл не належить плагіну.');
+    const root = path.resolve(paths.oxideRoot);
+    const abs = path.resolve(root, rel);
+    if (!abs.startsWith(root + path.sep)) throw new BadRequestException('Некоректний шлях до файлу.');
+    return abs;
+  }
+
+  private async fileInfo(rel: string): Promise<PluginFile | null> {
+    try {
+      const s = await stat(path.join(paths.oxideRoot, rel));
+      if (!s.isFile()) return null;
+      return { path: rel, kind: rel.startsWith('config/') ? 'config' : 'data', size: s.size, modifiedAt: s.mtime.toISOString() };
+    } catch {
+      return null;
+    }
+  }
+
+  /** Data files in a plugin's data folder, a few levels deep. */
+  private async collectData(rel: string, depth: number, into: PluginFile[]): Promise<void> {
+    if (depth > MAX_DATA_DEPTH || into.length >= MAX_FILES) return;
+    const entries = await readdir(path.join(paths.oxideRoot, rel), { withFileTypes: true }).catch(() => []);
+    for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+      const child = `${rel}/${entry.name}`;
+      if (entry.isDirectory()) await this.collectData(child, depth + 1, into);
+      else if (entry.isFile() && entry.name.endsWith('.json') && FILE_PATH_RE.test(child)) {
+        const info = await this.fileInfo(child);
+        if (info && into.length < MAX_FILES) into.push(info);
+      }
     }
   }
 

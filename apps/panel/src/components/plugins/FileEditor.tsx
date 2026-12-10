@@ -1,12 +1,22 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { PluginConfig } from '@rust-panel/shared';
+import type { PluginFileContent, SaveFileResult } from '@rust-panel/shared';
 import { errorMessage, get, put } from '@/lib/api';
 import { Button } from '../ui';
 
-/** Edits oxide/config/<name>.json. Checks the JSON before saving. */
-export function ConfigEditor({ name, serverRunning, onClose }: { name: string; serverRunning: boolean; onClose: () => void }) {
+/** Above this, a textarea gets sluggish: export the file and use a real editor instead. */
+export const MAX_EDIT_BYTES = 1_500_000;
+
+export function savedNotice(result: SaveFileResult): string {
+  return (
+    (result.reloaded ? 'Збережено, плагін перезавантажено.' : 'Збережено. Застосується під час запуску сервера.') +
+    (result.backup ? ` Попередня версія — ${result.backup}.` : '')
+  );
+}
+
+/** Edits one plugin file as JSON text. Checks the JSON before saving. */
+export function FileEditor({ name, path, onClose, onSaved }: { name: string; path: string; onClose: () => void; onSaved: () => void }) {
   const [text, setText] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -15,17 +25,17 @@ export function ConfigEditor({ name, serverRunning, onClose }: { name: string; s
 
   useEffect(() => {
     let alive = true;
-    get<PluginConfig>(`/api/plugins/${name}/config`)
-      .then((config) => {
+    get<PluginFileContent>(`/api/plugins/${name}/file?path=${encodeURIComponent(path)}`)
+      .then((file) => {
         if (!alive) return;
-        setText(config.content);
-        setSaved(config.content);
+        setText(file.content);
+        setSaved(file.content);
       })
       .catch((err) => alive && setError(errorMessage(err)));
     return () => {
       alive = false;
     };
-  }, [name]);
+  }, [name, path]);
 
   const save = async () => {
     if (text === null) return;
@@ -39,9 +49,10 @@ export function ConfigEditor({ name, serverRunning, onClose }: { name: string; s
     setError(null);
     setNotice(null);
     try {
-      await put(`/api/plugins/${name}/config`, { content: text });
+      const result = await put<SaveFileResult>(`/api/plugins/${name}/file`, { path, content: text });
       setSaved(text);
-      setNotice(serverRunning ? 'Збережено, плагін перезавантажено.' : 'Збережено. Застосується під час запуску сервера.');
+      setNotice(savedNotice(result));
+      onSaved();
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -52,9 +63,9 @@ export function ConfigEditor({ name, serverRunning, onClose }: { name: string; s
   const dirty = text !== null && text !== saved;
 
   return (
-    <div className="mt-3 rounded-md border border-zinc-800 bg-zinc-950/60 p-3">
+    <div className="mt-2 rounded-md border border-zinc-800 bg-zinc-950/60 p-3">
       {text === null ? (
-        <p className="text-sm text-zinc-400">{error ?? 'Завантаження налаштувань…'}</p>
+        <p className="text-sm text-zinc-400">{error ?? 'Завантаження…'}</p>
       ) : (
         <>
           <textarea
@@ -64,7 +75,7 @@ export function ConfigEditor({ name, serverRunning, onClose }: { name: string; s
               setNotice(null);
             }}
             spellCheck={false}
-            aria-label={`Налаштування ${name}`}
+            aria-label={`Вміст ${path}`}
             rows={16}
             className="w-full resize-y rounded-md border border-zinc-700 bg-zinc-950 p-3 font-mono text-xs leading-5 focus:border-accent-500 focus:outline-none"
           />

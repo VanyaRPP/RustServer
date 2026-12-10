@@ -13,6 +13,8 @@ async function bootstrap() {
   const adapter = new FastifyAdapter({
     // Open event streams would otherwise keep shutdown waiting forever.
     forceCloseConnections: true,
+    // Plugin data such as Better Loot's loot tables can be several megabytes.
+    bodyLimit: 32 * 1024 * 1024,
     rewriteUrl: (req: IncomingMessage) => rewriteNextSegmentUrl(req.url ?? '/'),
   });
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter, { logger: ['error', 'warn'] });

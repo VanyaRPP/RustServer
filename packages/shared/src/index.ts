@@ -272,10 +272,29 @@ export interface CatalogPage {
   total: number;
 }
 
-export interface PluginConfig {
-  name: string;
-  exists: boolean;
+/** A plugin's config or data file. */
+export interface PluginFile {
+  /** Relative to the oxide folder: "config/BetterLoot.json", "data/BetterLoot/LootTables.json". */
+  path: string;
+  kind: 'config' | 'data';
+  size: number;
+  modifiedAt: string;
+}
+
+export interface PluginFileContent extends PluginFile {
   content: string;
+}
+
+export interface SaveFileResult {
+  /** Where the previous version was kept, relative to runtime/; null for a new file. */
+  backup: string | null;
+  /** The plugin was reloaded to pick up the change. */
+  reloaded: boolean;
+}
+
+export interface PluginToolResult {
+  /** What the command printed back over RCON (often empty: plugins report in the server log). */
+  output: string;
 }
 
 export type ConsoleSource = 'server' | 'panel' | 'steamcmd' | 'command' | 'reply';

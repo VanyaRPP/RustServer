@@ -22,8 +22,26 @@ export class InstallPluginDto {
   slug!: string;
 }
 
-export class SaveConfigDto {
+export class FileQueryDto {
   @IsString()
-  @MaxLength(1_000_000, { message: 'Налаштування завеликі.' })
+  @MaxLength(300)
+  path!: string;
+}
+
+export class SaveFileDto {
+  @IsString()
+  @MaxLength(300)
+  path!: string;
+
+  /** Loot tables can be several megabytes. */
+  @IsString()
+  @MaxLength(30_000_000, { message: 'Файл завеликий (до 30 МБ).' })
   content!: string;
+}
+
+export class ToolDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  arg?: string;
 }

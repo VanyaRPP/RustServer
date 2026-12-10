@@ -46,7 +46,10 @@ export const paths = {
   oxideManifest: path.join(RUNTIME_DIR, 'oxide.json'),
   oxideCoreDll: path.join(RUNTIME_DIR, 'rust', 'RustDedicated_Data', 'Managed', 'Oxide.Core.dll'),
   // Oxide keeps its own files in "oxide" next to RustDedicated.exe.
+  oxideRoot: path.join(RUNTIME_DIR, 'rust', 'oxide'),
   oxidePlugins: path.join(RUNTIME_DIR, 'rust', 'oxide', 'plugins'),
+  /** Previous versions of files the panel overwrote. */
+  backups: path.join(RUNTIME_DIR, 'backups'),
   oxideConfig: path.join(RUNTIME_DIR, 'rust', 'oxide', 'config'),
   /** The panel's static export (`next build`). */
   panelOut: path.join(ROOT, 'apps', 'panel', 'out'),
