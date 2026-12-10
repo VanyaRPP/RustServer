@@ -1,6 +1,6 @@
 {
   "name": "@rust-panel/shared",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "Shared by the API and the panel: types (import with `import type`) and the API's message catalogs.",
   "types": "./src/index.ts",
