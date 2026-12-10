@@ -97,6 +97,7 @@ export interface EditableSettings {
 
 export interface SettingsOverview {
   server: EditableSettings;
+  gameRules: GameRules;
   rustMapsKeySet: boolean;
   dataFolder: DataFolderInfo;
 }
@@ -451,4 +452,161 @@ export interface DesktopBridge {
   changeDataFolder(lang: string): Promise<DataFolderResult>;
   /** Bytes copied while moving between drives; returns a function that stops listening. */
   onDataFolderProgress(listener: (progress: DataFolderProgress) => void): () => void;
+}
+
+// --- Game rules (Rust's own console variables) ---
+
+/** See apps/api/src/settings/game-rules.ts for each one's console variable and limits. */
+export interface GameRules {
+  pve: boolean;
+  radiation: boolean;
+  stability: boolean;
+  upkeep: boolean;
+  /** 1 = normal decay, 0 = none, 2 = twice as fast. */
+  decayScale: number;
+  /** Patrol helicopter, airdrops, cargo ship. */
+  events: boolean;
+  bradley: boolean;
+  /** 0 = no teams. */
+  teamSize: number;
+  /** Seconds. */
+  saveInterval: number;
+  /** Minutes; 0 = never. */
+  idleKick: number;
+  globalChat: boolean;
+  headerImage: string;
+  logoImage: string;
+  url: string;
+  /** Comma-separated server browser tags, such as "monthly,vanilla". */
+  tags: string;
+}
+
+export interface SaveGameRulesResult {
+  /** The server was running and took the new values at once. */
+  appliedNow: boolean;
+}
+
+// --- Maintenance: wipes, backups, the schedule ---
+
+/** map: the world; blueprints: and what players have learned; full: and their stats, clans and contacts. */
+export type WipeKind = 'map' | 'blueprints' | 'full';
+
+/** auto/manual: copies of the world; wipe: what a wipe removed; restore: what a restore replaced. */
+export type BackupKind = 'auto' | 'manual' | 'wipe' | 'restore';
+
+export interface BackupInfo {
+  name: string;
+  kind: BackupKind;
+  createdAt: string;
+  size: number;
+  worldSize: number | null;
+  seed: number | null;
+  /** Rust's save format; a backup loads only on a server with the same. */
+  saveVersion: number | null;
+  /** Includes the plugins' settings and data (auto and manual backups do). */
+  withPlugins: boolean;
+}
+
+export type JobKind = 'restart' | 'wipe' | 'backup' | 'restore' | 'update';
+
+export interface JobInfo {
+  kind: JobKind;
+  stage: Msg;
+  startedAt: string;
+  /** While players are warned, the moment the restart, wipe or update begins. */
+  actionAt: string | null;
+  /** Started by the schedule rather than a button. */
+  scheduled: boolean;
+  /** Still counting down: it can be called off. */
+  cancellable: boolean;
+}
+
+export interface Schedule {
+  restart: { enabled: boolean; time: string };
+  /** asap: as soon as an update is found (checked hourly); time: only at that time of day. */
+  updates: { enabled: boolean; when: 'asap' | 'time'; time: string };
+  backups: { enabled: boolean; everyHours: number; keep: number };
+  /** monthly: the first such weekday of the month (Facepunch's force wipe is the first Thursday). */
+  wipe: { enabled: boolean; rule: 'monthly' | 'weekly'; weekday: number; time: string; kind: WipeKind; newSeed: boolean };
+  /** In-game chat before a restart, update or wipe; `{minutes}` is filled in. Only when someone is online. */
+  warnings: { minutes: number[]; restartText: string; wipeText: string };
+}
+
+export type ScheduleTask = 'restart' | 'updates' | 'backups' | 'wipe';
+
+export interface ScheduleRun {
+  task: ScheduleTask;
+  at: string;
+  result: 'done' | 'skipped' | 'failed' | 'cancelled';
+  note?: Msg;
+}
+
+export interface MaintenanceOverview {
+  job: JobInfo | null;
+  schedule: Schedule;
+  /** When each scheduled task next runs; null when it is off or has no fixed time. */
+  next: Record<ScheduleTask, string | null>;
+  history: ScheduleRun[];
+  backups: BackupInfo[];
+  /** The save format of the server's current world, to compare backups with. */
+  saveVersion: number | null;
+}
+
+// --- Monitoring ---
+
+export type MetricsRange = '1h' | '6h' | '24h' | '7d';
+
+/** Averages over one step of time; null where nothing was measured (the server was off, the panel was closed). */
+export interface MetricsPoint {
+  /** Start of the step, epoch milliseconds. */
+  t: number;
+  /** Percent of the whole computer's CPU. */
+  cpuSystem: number | null;
+  cpuServer: number | null;
+  /** Bytes. */
+  memSystem: number | null;
+  memServer: number | null;
+  fps: number | null;
+  players: number | null;
+}
+
+export interface MetricsSeries {
+  range: MetricsRange;
+  /** Milliseconds each point covers. */
+  step: number;
+  points: MetricsPoint[];
+  memTotal: number;
+  cpuCount: number;
+}
+
+// --- Access from the internet ---
+
+export type FirewallState = 'allowed' | 'blocked' | 'none' | 'unknown';
+
+export interface NetworkCheck {
+  checkedAt: string;
+  /** The game's UDP port (Rust answers the server browser on it too). */
+  port: number;
+  /** As the internet sees this network; null when the address service did not answer. */
+  publicIp: string | null;
+  /** The router, if it answered over UPnP; null when none did (UPnP off, or not supported). */
+  router: {
+    name: string | null;
+    externalIp: string | null;
+    /** The forwarding rule for the port, if there is one. */
+    mapping: { internalClient: string; enabled: boolean; description: string } | null;
+    /** The rule points at this computer. */
+    mappedHere: boolean;
+  } | null;
+  /**
+   * True when the router's own outside address is a private one or differs from the public
+   * address: the provider shares one address among many customers (CGNAT), so no port can be
+   * opened from here. Null when the router did not say.
+   */
+  cgnat: boolean | null;
+  firewall: FirewallState;
+  /** This computer's address in the router's network: where the port should lead. */
+  lanIp: string | null;
+  /** The server's program, for a firewall rule. */
+  program: string;
 }

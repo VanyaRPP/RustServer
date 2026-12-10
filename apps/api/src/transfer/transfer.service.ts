@@ -10,6 +10,7 @@ import { badRequest, conflict, msg, notFound, PanelException } from '../messages
 import { OxideService } from '../oxide/oxide.service';
 import { PluginsService } from '../plugins/plugins.service';
 import { ServerService } from '../server/server.service';
+import { sanitizeGameRules } from '../settings/game-rules';
 import { SettingsService, type ServerSettings } from '../settings/settings.service';
 import { SteamCmdService } from '../steamcmd/steamcmd.service';
 
@@ -321,6 +322,7 @@ export class TransferService implements OnModuleInit {
       port: int(incoming.port, 1024, 65535) ?? current.port,
       rconPort: int(incoming.rconPort, 1024, 65535) ?? current.rconPort,
       identity: IDENTITY_RE.test(incoming.identity ?? '') ? incoming.identity! : current.identity,
+      gameRules: sanitizeGameRules(incoming.gameRules, current.gameRules),
     };
   }
 }

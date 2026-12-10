@@ -6,6 +6,7 @@ import type { CurrentMap, PanelStatus, ServerInfo, TaskInfo } from '@rust-panel/
 import { post } from '@/lib/api';
 import { useI18n, type I18n } from '@/lib/i18n';
 import { usePanel } from '@/lib/panel';
+import { ReachabilityCard } from './overview/ReachabilityCard';
 import { Button, Card, Dot, STATE_TONE } from './ui';
 import { UpdatesCard } from './updates/UpdatesCard';
 
@@ -255,6 +256,7 @@ export function Overview() {
       <UpdatesCard />
       {status.server.map && <MapCard map={status.server.map} />}
       <ConnectCard connect={status.connect} />
+      <ReachabilityCard />
       <Card title={t('overview.panel.title')}>
         <p className="flex items-center gap-2 text-lg font-medium">
           <Dot tone="ok" />

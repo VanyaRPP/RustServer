@@ -2,7 +2,16 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { Injectable, type OnApplicationShutdown, type OnModuleInit } from '@nestjs/common';
-import type { CurrentMap, Msg, PanelStatus, ServerInfo, ServerState, TaskInfo, TaskKind } from '@rust-panel/shared';
+import type {
+  CurrentMap,
+  GameRules,
+  Msg,
+  PanelStatus,
+  ServerInfo,
+  ServerState,
+  TaskInfo,
+  TaskKind,
+} from '@rust-panel/shared';
 import { PANEL_VERSION, paths } from '../config';
 import { ConsoleService } from '../console/console.service';
 import { badRequest, conflict, errorMsg, errorText, msg, PanelException } from '../messages';
@@ -11,6 +20,7 @@ import { LogTail } from '../lib/log-tail';
 import { isAlive, isRustProcess, killTree, lanAddresses } from '../lib/processes';
 import { RconClient } from '../lib/rcon-client';
 import { rustEnv, SUPPORTED } from '../platform';
+import { gameRuleArgs, gameRuleCommands } from '../settings/game-rules';
 import { OxideService } from '../oxide/oxide.service';
 import { SettingsService, type ServerSettings } from '../settings/settings.service';
 import { SteamCmdService } from '../steamcmd/steamcmd.service';
@@ -60,6 +70,7 @@ function launchArgs(s: ServerSettings): string[] {
     '+rcon.port', String(s.rconPort),
     '+rcon.password', s.rconPassword,
     '+rcon.web', '1',
+    ...gameRuleArgs(s.gameRules),
   ];
 }
 
@@ -75,6 +86,8 @@ function launchArgs(s: ServerSettings): string[] {
 export class ServerService implements OnModuleInit, OnApplicationShutdown {
   private state: ServerState = 'not_installed';
   private settings: ServerSettings | null = null;
+  /** The server run (PID) the game rules were last sent to. */
+  private rulesAppliedTo: number | null = null;
   private pid: number | null = null;
   private startedAt: Date | null = null;
   private stopRequested = false;
@@ -208,6 +221,15 @@ export class ServerService implements OnModuleInit, OnApplicationShutdown {
     if (this.isActive()) return;
     this.settings = settings;
     this.log.statusChanged();
+  }
+
+  /** Sets the game rules on the running server; false when its console is not connected. */
+  async applyGameRules(rules: GameRules): Promise<boolean> {
+    if (!this.rcon?.connected) return false;
+    for (const command of gameRuleCommands(rules)) {
+      await this.rcon.command(command, 5000).catch(() => null);
+    }
+    return true;
   }
 
   /** Runs a console command over RCON for other modules; null while the console is not connected. */
@@ -446,6 +468,11 @@ export class ServerService implements OnModuleInit, OnApplicationShutdown {
       this.log.write('panel', msg('console.connected'));
       this.log.statusChanged();
       void this.refreshInfo();
+      // Once per run: the command line sets them too, but cfg/serverauto.cfg may have overridden it.
+      if (this.rulesAppliedTo !== this.pid) {
+        this.rulesAppliedTo = this.pid;
+        void this.applyGameRules(this.settings.gameRules);
+      }
     } catch {
       // The timer tries again.
     } finally {

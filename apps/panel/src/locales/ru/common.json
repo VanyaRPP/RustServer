@@ -5,6 +5,8 @@
   "nav.plugins": "Плагины",
   "nav.players": "Игроки",
   "nav.permissions": "Права",
+  "nav.maintenance": "Обслуживание",
+  "nav.monitoring": "Мониторинг",
   "nav.transfer": "Экспорт / Импорт",
 
   "shell.serverState": "Сервер: {state}",

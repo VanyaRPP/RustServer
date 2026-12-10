@@ -10,5 +10,6 @@ import { UpdatesService } from './updates.service';
   imports: [ServerModule, SteamCmdModule, OxideModule, PluginsModule],
   controllers: [UpdatesController],
   providers: [UpdatesService],
+  exports: [UpdatesService],
 })
 export class UpdatesModule {}

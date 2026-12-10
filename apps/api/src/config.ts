@@ -51,6 +51,11 @@ export const paths = {
   backups: path.join(RUNTIME_DIR, 'backups'),
   /** Export archives for a friend. */
   exports: path.join(RUNTIME_DIR, 'exports'),
+  /** The maintenance schedule, and what it last did. */
+  schedule: path.join(RUNTIME_DIR, 'schedule.json'),
+  scheduleState: path.join(RUNTIME_DIR, 'schedule-state.json'),
+  /** CPU, memory, FPS and players over the last days. */
+  metrics: path.join(RUNTIME_DIR, 'metrics.json'),
   /** Uploaded archives and their unpacked contents, until applied or discarded. */
   imports: path.join(RUNTIME_DIR, 'imports'),
   oxideConfig: path.join(RUNTIME_DIR, 'rust', 'oxide', 'config'),

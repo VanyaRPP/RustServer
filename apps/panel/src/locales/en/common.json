@@ -5,6 +5,8 @@
   "nav.plugins": "Plugins",
   "nav.players": "Players",
   "nav.permissions": "Permissions",
+  "nav.maintenance": "Maintenance",
+  "nav.monitoring": "Monitoring",
   "nav.transfer": "Export / Import",
 
   "shell.serverState": "Server: {state}",

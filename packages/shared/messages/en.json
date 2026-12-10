@@ -21,24 +21,19 @@
   "server.stopped": "The server has stopped.",
   "server.crashed": "The server exited unexpectedly.",
   "server.crashedCode": "The server exited unexpectedly (code {code}).",
-
   "console.emptyCommand": "The command is empty.",
   "console.commandTooLong": "The command is too long (up to 1000 characters).",
   "console.notConnected": "The console is not connected to the server yet.",
   "console.commandFailed": "The command failed: {error}",
   "console.lost": "Lost the connection to the server console; reconnecting…",
   "console.connected": "The console is connected to the server (RCON).",
-
   "task.error": "Error: {error}",
-
   "steam.downloading": "Downloading SteamCMD from Valve…",
   "steam.ready": "SteamCMD is ready.",
   "steam.retry": "SteamCMD did not confirm success; trying once more…",
   "steam.needs32bit": "SteamCMD cannot start: it needs the 32-bit system libraries. On Debian or Ubuntu run: sudo apt install lib32gcc-s1",
-
   "system.zipTools": "This needs the unzip and zip programs. On Debian or Ubuntu run: sudo apt install unzip zip",
   "system.unsupportedOs": "Rust Dedicated Server runs only on Windows and Linux.",
-
   "stage.preparing": "Preparing",
   "stage.steamConnecting": "Connecting to Steam",
   "stage.downloading": "Downloading",
@@ -54,13 +49,11 @@
   "stage.updatingOxide": "Updating Oxide",
   "stage.updatingPlugin": "Updating the {title} plugin",
   "stage.startingServer": "Starting the server",
-
   "oxide.stopFirst": "Stop the server to install Oxide: it replaces files the server keeps open.",
   "oxide.installFirst": "Install Oxide first.",
   "oxide.reinstalling": "The Rust update wiped Oxide; installing it again…",
   "oxide.downloading": "Downloading Oxide {version} from GitHub…",
   "oxide.installed": "Oxide {version} is installed. The server is now listed as Modded.",
-
   "plugins.badName": "Invalid plugin name.",
   "plugins.notPlugin": "The downloaded file does not look like an Oxide plugin.",
   "plugins.installedRunning": "Installed the {title} v{version} plugin. Oxide will load it in a few seconds.",
@@ -85,14 +78,11 @@
   "plugins.tool.backup": "{title}: backing up the loot tables.",
   "plugins.tool.restore": "{title}: restoring the loot tables from the backup.",
   "plugins.tool.grantAccess": "{title}: access permissions granted.",
-
   "json.invalid": "This is not valid JSON: {error}",
-
   "umod.unreachable": "uMod is not responding: {error}",
   "umod.status": "uMod answered with error {status}.",
   "umod.notRust": "This plugin is not for Rust.",
   "umod.manualOnly": "This plugin cannot be installed automatically; download it from uMod by hand.",
-
   "players.kicked": "Kicked {name}: {reason}.",
   "players.bannedHours": "Banned {name} ({steamId}) for {hours} h: {reason}.",
   "players.bannedForever": "Banned {name} ({steamId}) permanently: {reason}.",
@@ -105,7 +95,6 @@
   "players.badSteamId": "This does not look like a Steam ID (17 digits, starting with 7656119).",
   "players.notOnline": "The player is not on the server right now.",
   "players.waitTransition": "Wait until the server has started or stopped.",
-
   "updates.available": "Updates available: {list}.",
   "updates.alreadyRunning": "An update is already running.",
   "updates.checking": "Wait until the update check finishes.",
@@ -116,7 +105,6 @@
   "updates.checkFailedRust": "Rust: {error}",
   "updates.checkFailedOxide": "Oxide: {error}",
   "updates.checkFailedPlugins": "Plugins: {error}",
-
   "transfer.badName": "Invalid archive name.",
   "transfer.notFound": "There is no such archive.",
   "transfer.badIdentity": "The server's save folder has an unusual name.",
@@ -134,7 +122,6 @@
   "transfer.badArchiveIdentity": "The archive has an invalid save folder name.",
   "transfer.sendZip": "Send a .zip archive (Content-Type: application/zip).",
   "transfer.tooLarge": "The archive is too large (up to 1 GB).",
-
   "maps.keyFirst": "Add a RustMaps key first.",
   "maps.unreachable": "RustMaps is not responding: {error}",
   "maps.keyRejected": "RustMaps did not accept the key. Check it in your rustmaps.com dashboard.",
@@ -143,7 +130,6 @@
   "maps.status": "RustMaps answered with error {status}. {detail}",
   "maps.keySaved": "The RustMaps key is saved.",
   "maps.keyRemoved": "The RustMaps key is removed.",
-
   "perms.bridgeInstalled": "Installed the panel's helper plugin {file}: the Permissions page reads and changes permissions through it.",
   "perms.serverOff": "Start the server: permissions live in the running server.",
   "perms.loading": "The panel's helper plugin is still loading. Try again in a few seconds.",
@@ -164,12 +150,12 @@
   "perms.groupUpdated": "Changed the group {group}.",
   "perms.memberAdded": "{player} added to the group {group}.",
   "perms.memberRemoved": "{player} removed from the group {group}.",
-
   "settings.samePorts": "The game port and the RCON port must differ.",
   "settings.savedRestart": "Settings saved. They apply after the server restarts.",
   "settings.savedNextStart": "Settings saved. They apply the next time the server starts.",
   "settings.newWorld": "New map: size {size}, seed {seed}.",
-
+  "settings.gameRulesSaved": "Game rules saved. They apply when the server starts.",
+  "settings.gameRulesApplied": "Game rules saved and applied to the running server.",
   "validation.hostnameEmpty": "The server name cannot be empty.",
   "validation.hostnameLong": "The server name can be up to 64 characters.",
   "validation.descriptionLong": "The description can be up to 1000 characters.",
@@ -191,6 +177,33 @@
   "validation.hoursMin": "The duration starts at 1 hour.",
   "validation.hoursMax": "The duration can be up to 10 years.",
   "validation.role": "The role is owner, moderator or player.",
+  "validation.gameRule": "The value for {rule} does not fit.",
   "validation.groupTitleLong": "A group title can be up to 64 characters.",
-  "validation.permTarget": "Permissions go to a group or a user."
+  "validation.permTarget": "Permissions go to a group or a user.",
+  "maintenance.busy": "Another maintenance task is running. Wait for it or call it off.",
+  "maintenance.scheduleSaved": "Schedule saved.",
+  "maintenance.restartPlanned": "Restart at {time}; players get warnings in chat.",
+  "maintenance.wipePlanned": "Wipe at {time}; players get warnings in chat.",
+  "maintenance.updatePlanned": "Update at {time}; players get warnings in chat.",
+  "maintenance.cancelled": "The planned restart, wipe or update was called off.",
+  "maintenance.restarted": "The server was restarted.",
+  "maintenance.wipedMap": "Map wiped. What was removed is kept in {backup}.",
+  "maintenance.wipedBlueprints": "Map and blueprints wiped. What was removed is kept in {backup}.",
+  "maintenance.wipedFull": "Full wipe done. What was removed is kept in {backup}.",
+  "maintenance.backedUp": "Backup {name} made ({size} MB).",
+  "maintenance.restored": "Backup {name} restored. What it replaced is kept in {safety}.",
+  "maintenance.backupRemoved": "Backup {name} deleted.",
+  "maintenance.skipStopped": "The server was not running.",
+  "maintenance.stage.waiting": "Waiting for the set time; players are warned in chat",
+  "maintenance.stage.saving": "Saving the world",
+  "maintenance.stage.backup": "Copying the world",
+  "maintenance.stage.wipe": "Removing the world",
+  "maintenance.stage.restore": "Putting the backup in place",
+  "backups.badName": "Invalid backup name.",
+  "backups.notFound": "There is no such backup.",
+  "metrics.badRange": "The range is 1h, 6h, 24h or 7d.",
+  "network.noRouter": "No router answered over UPnP. Forward the port by hand in the router's settings.",
+  "network.upnpFailed": "The router refused: {error}",
+  "network.portOpened": "The router now forwards UDP port {port} to {address}.",
+  "network.portClosed": "The router no longer forwards UDP port {port}."
 }

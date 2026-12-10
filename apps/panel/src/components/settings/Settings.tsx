@@ -7,6 +7,7 @@ import { useI18n } from '@/lib/i18n';
 import { usePanel } from '@/lib/panel';
 import { Button, Card } from '../ui';
 import { DataFolderCard } from './DataFolderCard';
+import { GameRulesCard } from './GameRulesCard';
 import { MapPreviewCard } from './MapPreviewCard';
 import { RustMapsKeySection } from './RustMapsKey';
 
@@ -249,6 +250,7 @@ export function Settings() {
         </div>
         {error && <p className="text-sm text-red-300">{error}</p>}
 
+        <GameRulesCard rules={overview.gameRules} onSaved={load} />
         <DataFolderCard info={overview.dataFolder} />
       </div>
 

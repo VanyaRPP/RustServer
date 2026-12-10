@@ -21,24 +21,19 @@
   "server.stopped": "Сервер остановлен.",
   "server.crashed": "Сервер неожиданно завершил работу.",
   "server.crashedCode": "Сервер неожиданно завершил работу (код {code}).",
-
   "console.emptyCommand": "Пустая команда.",
   "console.commandTooLong": "Команда слишком длинная (до 1000 символов).",
   "console.notConnected": "Консоль ещё не подключена к серверу.",
   "console.commandFailed": "Команда не выполнилась: {error}",
   "console.lost": "Связь с консолью сервера потеряна, переподключаюсь…",
   "console.connected": "Консоль подключена к серверу (RCON).",
-
   "task.error": "Ошибка: {error}",
-
   "steam.downloading": "Загружаю SteamCMD с сайта Valve…",
   "steam.ready": "SteamCMD готов.",
   "steam.retry": "SteamCMD не подтвердил успех — пробую ещё раз…",
   "steam.needs32bit": "SteamCMD не запускается: ему нужны 32-битные системные библиотеки. На Debian или Ubuntu выполни: sudo apt install lib32gcc-s1",
-
   "system.zipTools": "Для этого нужны программы unzip и zip. На Debian или Ubuntu выполни: sudo apt install unzip zip",
   "system.unsupportedOs": "Сервер Rust работает только на Windows и Linux.",
-
   "stage.preparing": "Подготовка",
   "stage.steamConnecting": "Подключение к Steam",
   "stage.downloading": "Загрузка",
@@ -54,13 +49,11 @@
   "stage.updatingOxide": "Обновляю Oxide",
   "stage.updatingPlugin": "Обновляю плагин {title}",
   "stage.startingServer": "Запускаю сервер",
-
   "oxide.stopFirst": "Останови сервер, чтобы установить Oxide: он заменяет файлы, которые сервер держит открытыми.",
   "oxide.installFirst": "Сначала установи Oxide.",
   "oxide.reinstalling": "Обновление Rust затёрло Oxide — устанавливаю его снова…",
   "oxide.downloading": "Загружаю Oxide {version} с GitHub…",
   "oxide.installed": "Oxide {version} установлен. Сервер теперь показывается в списке как Modded.",
-
   "plugins.badName": "Некорректное название плагина.",
   "plugins.notPlugin": "Загруженный файл не похож на плагин Oxide.",
   "plugins.installedRunning": "Установлен плагин {title} v{version}. Oxide загрузит его через несколько секунд.",
@@ -85,14 +78,11 @@
   "plugins.tool.backup": "{title}: резервная копия лута.",
   "plugins.tool.restore": "{title}: восстановление лута из резервной копии.",
   "plugins.tool.grantAccess": "{title}: права доступа выданы.",
-
   "json.invalid": "Это некорректный JSON: {error}",
-
   "umod.unreachable": "uMod не отвечает: {error}",
   "umod.status": "uMod ответил ошибкой {status}.",
   "umod.notRust": "Этот плагин не для Rust.",
   "umod.manualOnly": "Этот плагин нельзя установить автоматически — скачай его с uMod вручную.",
-
   "players.kicked": "Кикнут {name}: {reason}.",
   "players.bannedHours": "Забанен {name} ({steamId}) на {hours} ч: {reason}.",
   "players.bannedForever": "Забанен {name} ({steamId}) навсегда: {reason}.",
@@ -105,7 +95,6 @@
   "players.badSteamId": "Это не похоже на Steam ID (17 цифр, начинается с 7656119).",
   "players.notOnline": "Игрока сейчас нет на сервере.",
   "players.waitTransition": "Подожди, пока сервер запустится или остановится.",
-
   "updates.available": "Доступны обновления: {list}.",
   "updates.alreadyRunning": "Обновление уже идёт.",
   "updates.checking": "Подожди, пока закончится проверка обновлений.",
@@ -116,7 +105,6 @@
   "updates.checkFailedRust": "Rust: {error}",
   "updates.checkFailedOxide": "Oxide: {error}",
   "updates.checkFailedPlugins": "Плагины: {error}",
-
   "transfer.badName": "Некорректное название архива.",
   "transfer.notFound": "Такого архива нет.",
   "transfer.badIdentity": "Необычная папка сохранения сервера.",
@@ -134,7 +122,6 @@
   "transfer.badArchiveIdentity": "Некорректная папка сохранения в архиве.",
   "transfer.sendZip": "Отправь архив .zip (Content-Type: application/zip).",
   "transfer.tooLarge": "Архив слишком большой (до 1 ГБ).",
-
   "maps.keyFirst": "Сначала добавь ключ RustMaps.",
   "maps.unreachable": "RustMaps не отвечает: {error}",
   "maps.keyRejected": "RustMaps не принял ключ. Проверь его в кабинете rustmaps.com.",
@@ -143,7 +130,6 @@
   "maps.status": "RustMaps ответил ошибкой {status}. {detail}",
   "maps.keySaved": "Ключ RustMaps сохранён.",
   "maps.keyRemoved": "Ключ RustMaps удалён.",
-
   "perms.bridgeInstalled": "Установлен плагин-помощник панели {file}: через него страница «Права» читает и меняет права.",
   "perms.serverOff": "Запусти сервер: права живут в запущенном сервере.",
   "perms.loading": "Плагин-помощник панели ещё загружается. Попробуй через несколько секунд.",
@@ -164,12 +150,12 @@
   "perms.groupUpdated": "Изменена группа {group}.",
   "perms.memberAdded": "{player} — добавлен в группу {group}.",
   "perms.memberRemoved": "{player} — убран из группы {group}.",
-
   "settings.samePorts": "Порт игры и порт RCON должны различаться.",
   "settings.savedRestart": "Настройки сохранены. Применятся после перезапуска сервера.",
   "settings.savedNextStart": "Настройки сохранены. Применятся при следующем запуске.",
   "settings.newWorld": "Новая карта: размер {size}, сид {seed}.",
-
+  "settings.gameRulesSaved": "Правила игры сохранены. Они применятся при запуске сервера.",
+  "settings.gameRulesApplied": "Правила игры сохранены и применены к запущенному серверу.",
   "validation.hostnameEmpty": "Название сервера не может быть пустым.",
   "validation.hostnameLong": "Название сервера — до 64 символов.",
   "validation.descriptionLong": "Описание — до 1000 символов.",
@@ -191,6 +177,33 @@
   "validation.hoursMin": "Длительность — от 1 часа.",
   "validation.hoursMax": "Длительность — до 10 лет.",
   "validation.role": "Роль: owner, moderator или player.",
+  "validation.gameRule": "Значение для {rule} не подходит.",
   "validation.groupTitleLong": "Название группы для показа — до 64 символов.",
-  "validation.permTarget": "Права выдаются группе или игроку."
+  "validation.permTarget": "Права выдаются группе или игроку.",
+  "maintenance.busy": "Уже выполняется другая задача обслуживания. Дождись её или отмени.",
+  "maintenance.scheduleSaved": "Расписание сохранено.",
+  "maintenance.restartPlanned": "Перезапуск в {time}; игроки получают предупреждения в чате.",
+  "maintenance.wipePlanned": "Вайп в {time}; игроки получают предупреждения в чате.",
+  "maintenance.updatePlanned": "Обновление в {time}; игроки получают предупреждения в чате.",
+  "maintenance.cancelled": "Запланированный перезапуск, вайп или обновление отменён.",
+  "maintenance.restarted": "Сервер перезапущен.",
+  "maintenance.wipedMap": "Карта вайпнута. Убранное сохранено в {backup}.",
+  "maintenance.wipedBlueprints": "Карта и чертежи вайпнуты. Убранное сохранено в {backup}.",
+  "maintenance.wipedFull": "Полный вайп сделан. Убранное сохранено в {backup}.",
+  "maintenance.backedUp": "Бэкап {name} сделан ({size} МБ).",
+  "maintenance.restored": "Бэкап {name} восстановлен. Заменённое сохранено в {safety}.",
+  "maintenance.backupRemoved": "Бэкап {name} удалён.",
+  "maintenance.skipStopped": "Сервер не работал.",
+  "maintenance.stage.waiting": "Жду заданного времени; игроки предупреждены в чате",
+  "maintenance.stage.saving": "Сохраняю мир",
+  "maintenance.stage.backup": "Копирую мир",
+  "maintenance.stage.wipe": "Убираю мир",
+  "maintenance.stage.restore": "Возвращаю бэкап на место",
+  "backups.badName": "Некорректное название бэкапа.",
+  "backups.notFound": "Такого бэкапа нет.",
+  "metrics.badRange": "Промежуток: 1h, 6h, 24h или 7d.",
+  "network.noRouter": "Ни один роутер не ответил через UPnP. Перенаправь порт вручную в настройках роутера.",
+  "network.upnpFailed": "Роутер отказал: {error}",
+  "network.portOpened": "Роутер теперь перенаправляет UDP-порт {port} на {address}.",
+  "network.portClosed": "Роутер больше не перенаправляет UDP-порт {port}."
 }

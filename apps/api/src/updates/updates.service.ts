@@ -28,6 +28,7 @@ export interface ApplyParts {
 export class UpdatesService implements OnModuleInit, OnApplicationShutdown {
   private checking = false;
   private applying = false;
+  private run: Promise<void> | null = null;
   private stage: Msg | null = null;
   private checkedAt: string | null = null;
   private errors: Msg[] = [];
@@ -121,7 +122,13 @@ export class UpdatesService implements OnModuleInit, OnApplicationShutdown {
 
     this.applying = true;
     this.stage = msg('stage.preparing');
-    void this.runApply(rust, oxide, plugins);
+    this.run = this.runApply(rust, oxide, plugins);
+  }
+
+  /** Like apply(), but resolves when the update is over (the schedule waits for it). */
+  async applyAndWait(parts: ApplyParts): Promise<void> {
+    this.apply(parts);
+    await this.run;
   }
 
   private async runApply(rust: boolean, oxide: boolean, plugins: PluginUpdateInfo[]): Promise<void> {

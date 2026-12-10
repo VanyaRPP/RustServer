@@ -39,6 +39,12 @@ The exe is not signed, so Windows may show "Windows protected your PC": choose *
   the map).
 - **Settings:** name, description, player slots, map size and seed (with a random-seed button),
   ports. They apply the next time the server starts; a new seed or size means a new world.
+- **Game rules:** Rust's own console variables with plain labels: PvE, radiation, events
+  (patrol helicopter, airdrops, cargo ship), Bradley, upkeep, decay speed, building stability,
+  team size, idle kick, global chat, save interval, and the server browser page (header image,
+  logo, website, tags). Defaults are Rust's own. A running server takes them as soon as they are
+  saved; each start sets them again, as Rust's own `serverauto.cfg` could otherwise override
+  the command line.
 - **Map preview before you start** through the RustMaps API v4: image, monuments, biomes, land,
   rivers. If nobody has generated that seed yet, the panel can ask RustMaps to do it (a few
   minutes; it counts against the account's monthly limit). You need your own API key from
@@ -111,6 +117,30 @@ The exe is not signed, so Windows may show "Windows protected your PC": choose *
   The panel reads and changes them through its own small plugin, `oxide/plugins/RustPanel.cs`,
   which it writes there itself, keeps out of the plugin list and lets answer only the server
   console: Oxide's own `oxide.show` would print every answer into the server log.
+- **Maintenance:**
+  - **wipe in one click:** the map; the map and blueprints; or everything (also deaths, stats,
+    clans and contacts). Admins, bans, plugins and their settings stay. Optionally a new random
+    seed. Everything removed is moved into a backup first;
+  - **backups of the world** with the plugins' settings and data, by hand or every N hours
+    (keeping the last N); restore one in a click (what it replaces becomes a backup too, and the
+    settings get the backup's map size and seed);
+  - **a schedule:** a daily restart; updates installed by themselves (as soon as one comes out,
+    or only at a set time); backups; a monthly (first Thursday, like Facepunch's forced wipe) or
+    weekly wipe;
+  - **warnings in the game's chat** before a restart, update or wipe (10, 5 and 1 minutes by
+    default, your own text), sent only when someone is online; a countdown can be called off.
+
+  The schedule runs while the panel runs, by the computer's clock, and keeps its last runs.
+- **Monitoring:** CPU and memory of the Rust server and of the whole computer, the server's FPS
+  and players, over the last hour, 6 hours, a day or a week, with a table view. The panel
+  measures every 15 seconds while it runs (the server process through one long-running
+  PowerShell on Windows, through `/proc` on Linux) and keeps a week in `runtime/metrics.json`.
+- **Access from the internet** (on the Overview): the address the internet sees (asked of
+  api.ipify.org), the router over UPnP (its outside address and whether the game port is
+  forwarded, with buttons to forward it to this computer or remove that), whether there is
+  another router or the provider's CGNAT in front (then forwarding alone cannot work, and a
+  shared VPN such as Tailscale is the way), and the Windows firewall rule for the server. A
+  computer cannot test itself from outside: the final proof is a friend joining.
 - **Export / Import:** pack the server's settings, plugins with their configs and data, and
   optionally the world and the admin and ban lists, into one archive, and import such an archive
   on another computer.
@@ -296,6 +326,9 @@ API modules (`apps/api/src`):
 | `players/` | Online players, history, kick, mute, bans, roles |
 | `permissions/` | Oxide groups and permissions, through the helper plugin `RustPanel.cs` |
 | `updates/` | Checking for Rust, Oxide and plugin updates; "Update all" |
+| `maintenance/` | Wipes, world backups and restores, the schedule, warnings in chat |
+| `metrics/` | CPU, memory, FPS and players over time |
+| `network/` | The access check: public address, the router over UPnP, the firewall |
 | `transfer/` | Exporting the server to an archive for a friend, and importing one |
 | `steamcmd/` | Downloading SteamCMD, installing and updating the server |
 | `oxide/` | Installing Oxide |
@@ -330,7 +363,9 @@ API modules (`apps/api/src`):
 | `panel.json` | Panel settings, including the RustMaps API key. A secret: it is never sent to the browser and never exported |
 | `map.json` | The link to the map image from the latest start |
 | `players.json` | Players the panel has seen on the server |
-| `backups/` | Previous versions of plugin files the panel overwrote, and everything an import replaced |
+| `backups/` | World backups (`world-…`), what wipes and restores replaced (`wipe-…`, `restore-…`), previous versions of plugin files, and everything an import replaced |
+| `schedule.json`, `schedule-state.json` | The maintenance schedule, and what it last ran |
+| `metrics.json` | A week of monitoring readings |
 | `exports/` | Archives for friends |
 | `server.pid` | The PID of the running server |
 

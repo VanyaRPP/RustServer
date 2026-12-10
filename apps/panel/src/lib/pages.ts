@@ -14,6 +14,8 @@ export const PAGES: readonly PageInfo[] = [
   { href: '/plugins', label: 'nav.plugins' },
   { href: '/players', label: 'nav.players' },
   { href: '/permissions', label: 'nav.permissions' },
+  { href: '/maintenance', label: 'nav.maintenance' },
+  { href: '/monitoring', label: 'nav.monitoring' },
   { href: '/transfer', label: 'nav.transfer' },
 ];
 

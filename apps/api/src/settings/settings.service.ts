@@ -2,8 +2,10 @@ import { randomBytes, randomInt } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Injectable } from '@nestjs/common';
+import type { GameRules } from '@rust-panel/shared';
 import { paths } from '../config';
 import { stripBom } from '../lib/text';
+import { defaultGameRules, sanitizeGameRules } from './game-rules';
 
 export interface ServerSettings {
   hostname: string;
@@ -18,6 +20,8 @@ export interface ServerSettings {
   rconPassword: string;
   /** Folder name under server/ where the world and player data are saved. */
   identity: string;
+  /** Rust's console variables the panel sets (game-rules.ts). */
+  gameRules: GameRules;
 }
 
 function defaults(): ServerSettings {
@@ -32,6 +36,7 @@ function defaults(): ServerSettings {
     // Hex only: a value starting with "-" would be read as a command-line flag.
     rconPassword: randomBytes(16).toString('hex'),
     identity: 'main',
+    gameRules: defaultGameRules(),
   };
 }
 
@@ -54,7 +59,8 @@ export class SettingsService {
     }
 
     const base = defaults();
-    const settings = { ...base, ...stored };
+    // Each rule checked on its own: a hand-edited file must not start the server with nonsense.
+    const settings = { ...base, ...stored, gameRules: sanitizeGameRules(stored.gameRules) };
     if (Object.keys(base).some((key) => !(key in stored))) await this.save(settings);
     return settings;
   }

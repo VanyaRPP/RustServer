@@ -6,6 +6,9 @@
 // and `_other` in Ukrainian and Russian. Use them through `plural('key', count)`.
 import enCommon from './en/common.json';
 import enConsole from './en/console.json';
+import enMaintenance from './en/maintenance.json';
+import enMonitoring from './en/monitoring.json';
+import enNetwork from './en/network.json';
 import enOverview from './en/overview.json';
 import enPermissions from './en/permissions.json';
 import enPlayers from './en/players.json';
@@ -17,6 +20,9 @@ import enTransfer from './en/transfer.json';
 import enUpdates from './en/updates.json';
 import ruCommon from './ru/common.json';
 import ruConsole from './ru/console.json';
+import ruMaintenance from './ru/maintenance.json';
+import ruMonitoring from './ru/monitoring.json';
+import ruNetwork from './ru/network.json';
 import ruOverview from './ru/overview.json';
 import ruPermissions from './ru/permissions.json';
 import ruPlayers from './ru/players.json';
@@ -28,6 +34,9 @@ import ruTransfer from './ru/transfer.json';
 import ruUpdates from './ru/updates.json';
 import ukCommon from './uk/common.json';
 import ukConsole from './uk/console.json';
+import ukMaintenance from './uk/maintenance.json';
+import ukMonitoring from './uk/monitoring.json';
+import ukNetwork from './uk/network.json';
 import ukOverview from './uk/overview.json';
 import ukPermissions from './uk/permissions.json';
 import ukPlayers from './uk/players.json';
@@ -41,6 +50,7 @@ import ukUpdates from './uk/updates.json';
 const en = {
   ...enCommon,
   ...enOverview,
+  ...enNetwork,
   ...enConsole,
   ...enSettings,
   ...enPlugins,
@@ -48,6 +58,8 @@ const en = {
   ...enTools,
   ...enPlayers,
   ...enPermissions,
+  ...enMaintenance,
+  ...enMonitoring,
   ...enTransfer,
   ...enUpdates,
 };
@@ -61,6 +73,7 @@ export type PluralKey = PluralBase<UiKey>;
 const uk: Record<UiKey, string> = {
   ...ukCommon,
   ...ukOverview,
+  ...ukNetwork,
   ...ukConsole,
   ...ukSettings,
   ...ukPlugins,
@@ -68,6 +81,8 @@ const uk: Record<UiKey, string> = {
   ...ukTools,
   ...ukPlayers,
   ...ukPermissions,
+  ...ukMaintenance,
+  ...ukMonitoring,
   ...ukTransfer,
   ...ukUpdates,
 };
@@ -75,6 +90,7 @@ const uk: Record<UiKey, string> = {
 const ru: Record<UiKey, string> = {
   ...ruCommon,
   ...ruOverview,
+  ...ruNetwork,
   ...ruConsole,
   ...ruSettings,
   ...ruPlugins,
@@ -82,6 +98,8 @@ const ru: Record<UiKey, string> = {
   ...ruTools,
   ...ruPlayers,
   ...ruPermissions,
+  ...ruMaintenance,
+  ...ruMonitoring,
   ...ruTransfer,
   ...ruUpdates,
 };
