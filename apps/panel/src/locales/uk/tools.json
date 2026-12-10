@@ -52,5 +52,5 @@
   "tools.stackSize.revert": "Повертати ванільні стаки, коли плагін вимикають",
   "tools.stackSize.preview": "Як буде",
   "tools.stackSize.discard": "Скасувати зміни",
-  "tools.stackSize.invalid": "Множники — числа більші за 0."
+  "tools.stackSize.invalid": "Множники — числа більші за 0 і не більші за {max}."
 }

@@ -20,6 +20,7 @@
   "updates.rust.new": "Вийшла нова збірка {latest}, у тебе {installed}.",
   "updates.rust.newDated": "Вийшла нова збірка {latest} ({date}), у тебе {installed}.",
   "updates.rust.current": "Збірка {build} — актуальна.",
+  "updates.rust.installedUnknown": "Встановлена збірка невідома; остання — {latest}.",
   "updates.oxide.notInstalled": "Не встановлено.",
   "updates.oxide.new": "Вийшла версія {latest}, у тебе {installed}.",
   "updates.oxide.current": "Версія {version} — актуальна.",

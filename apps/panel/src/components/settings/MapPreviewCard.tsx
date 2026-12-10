@@ -15,7 +15,6 @@ const STATE_TEXT: Record<string, UiKey> = {
   Generating: 'settings.mapPreview.state.generating',
   Processing: 'settings.mapPreview.state.processing',
   Uploading: 'settings.mapPreview.state.uploading',
-  Cancelled: 'settings.mapPreview.state.cancelled',
 };
 
 /** What RustMaps is doing with the map; a state without a text of its own is shown as RustMaps names it. */
@@ -153,7 +152,12 @@ export function MapPreviewCard({
     setError(null);
     get<MapPreview>(`/api/maps/preview?size=${size}&seed=${seed}`)
       .then((data) => alive && setPreview(data))
-      .catch((err) => alive && setError(errorText(err)))
+      .catch((err) => {
+        if (!alive) return;
+        // Drop what is shown: it may be another seed's map, under this one's title.
+        setPreview(null);
+        setError(errorText(err));
+      })
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
@@ -197,7 +201,9 @@ export function MapPreviewCard({
   } else if (preview.status === 'missing') {
     body = (
       <div>
-        <p className="text-sm text-zinc-300">{t('settings.mapPreview.missing')}</p>
+        <p className="text-sm text-zinc-300">
+          {t(preview.cancelled ? 'settings.mapPreview.cancelled' : 'settings.mapPreview.missing')}
+        </p>
         <p className="mt-1 text-sm text-zinc-400">{t('settings.mapPreview.missingHint')}</p>
         <Button className="mt-3" variant="primary" disabled={generating} onClick={generate}>
           {generating ? t('settings.mapPreview.sending') : t('settings.mapPreview.generate')}
@@ -221,7 +227,20 @@ export function MapPreviewCard({
   return (
     <Card title={valid ? t('settings.mapPreview.titleFor', { size, seed }) : t('settings.mapPreview.title')}>
       <div className={loading && preview ? 'opacity-60 transition-opacity' : ''}>{body}</div>
-      {error && <p className="mt-2 text-sm text-red-300">{error}</p>}
+      {error && (
+        <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-red-300">
+          {error}
+          {valid && !loading && (
+            <button
+              type="button"
+              onClick={() => setReload((n) => n + 1)}
+              className="rounded bg-zinc-800 px-2 py-0.5 text-xs text-zinc-100 hover:bg-zinc-700"
+            >
+              {t('settings.mapPreview.retry')}
+            </button>
+          )}
+        </p>
+      )}
     </Card>
   );
 }

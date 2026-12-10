@@ -76,6 +76,8 @@ export function FileEditor({ name, path, onClose, onSaved }: { name: string; pat
             onChange={(e) => {
               setText(e.target.value);
               setNotice(null);
+              // "Not valid JSON" was about the text before this edit.
+              setError(null);
             }}
             spellCheck={false}
             aria-label={t('plugins.editor.contentLabel', { path })}

@@ -44,7 +44,7 @@
   "stage.reconfiguring": "Налаштування",
   "stage.other": "{name}",
   "stage.findingRelease": "Пошук останньої версії",
-  "stage.installing": "Встановлення",
+  "stage.unpacking": "Розпакування файлів",
   "stage.stoppingServer": "Зберігаю світ і зупиняю сервер",
   "stage.updatingRust": "Оновлюю Rust",
   "stage.updatingOxide": "Оновлюю Oxide",

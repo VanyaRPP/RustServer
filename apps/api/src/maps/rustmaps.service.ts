@@ -148,6 +148,8 @@ export class RustMapsService {
   }
 
   private generating(data: ApiStatus | undefined): MapPreview {
+    // A cancelled generation will never finish: report the map as missing, so it can be asked for again.
+    if (data?.state === 'Cancelled') return { status: 'missing', cancelled: true };
     return { status: 'generating', state: data?.state ?? 'InQueue', queuePosition: data?.queuePosition ?? null };
   }
 

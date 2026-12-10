@@ -78,6 +78,11 @@ function toForm(c: SscConfig): Form {
 }
 
 /** A multiplier from the form, or null if it is not a sensible number. */
+/** The plugin lists every item it knows. Own keys only: "constructor" is not an item. */
+function isKnownItem(config: SscConfig, item: string): boolean {
+  return Object.hasOwn(config.IndividualItemStackSize, item);
+}
+
 function multiplier(text: string): number | null {
   const n = Number(text.replace(',', '.'));
   return Number.isFinite(n) && n > 0 && n <= MAX_MULTIPLIER ? n : null;
@@ -85,10 +90,12 @@ function multiplier(text: string): number | null {
 
 function stackSize(base: number, item: string, category: string, form: Form): number | null {
   const own = form.items.find((i) => i.item === item);
+  const ofCategory = multiplier(form.categories[category] ?? '1');
   const factor = own
     ? multiplier(own.multiplier)
-    : (multiplier(form.categories[category] ?? '1') ?? 1) > 1
-      ? multiplier(form.categories[category])
+    : // An invalid category multiplier gives no result, rather than quietly falling back to the global one.
+      ofCategory === null || ofCategory > 1
+      ? ofCategory
       : multiplier(form.global);
   return factor === null ? null : Math.max(1, Math.round(base * factor));
 }
@@ -144,7 +151,7 @@ export function StackSizeTools() {
 
   const addItem = () => {
     const item = newItem.trim();
-    if (!config.IndividualItemStackSize[item] || multiplier(newMultiplier) === null) return;
+    if (!isKnownItem(config, item) || multiplier(newMultiplier) === null) return;
     change({ items: [...form.items.filter((i) => i.item !== item), { item, multiplier: newMultiplier }] });
     setNewItem('');
   };
@@ -277,7 +284,7 @@ export function StackSizeTools() {
           />
           <Button
             className="!px-2.5 !py-1"
-            disabled={!config.IndividualItemStackSize[newItem.trim()] || multiplier(newMultiplier) === null}
+            disabled={!isKnownItem(config, newItem.trim()) || multiplier(newMultiplier) === null}
             onClick={addItem}
           >
             {t('tools.stackSize.add')}
@@ -318,7 +325,9 @@ export function StackSizeTools() {
         <Button disabled={busy} onClick={() => change(toForm(config))}>
           {t('tools.stackSize.discard')}
         </Button>
-        {invalid && <span className="text-sm text-red-300">{t('tools.stackSize.invalid')}</span>}
+        {invalid && (
+          <span className="text-sm text-red-300">{t('tools.stackSize.invalid', { max: MAX_MULTIPLIER })}</span>
+        )}
         {notice && <span className="text-sm text-emerald-300">{notice}</span>}
       </div>
       {error && <p className="mt-2 text-sm text-red-300">{error}</p>}

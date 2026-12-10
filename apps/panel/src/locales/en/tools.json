@@ -52,5 +52,5 @@
   "tools.stackSize.revert": "Revert to vanilla stack sizes when the plugin is unloaded",
   "tools.stackSize.preview": "Preview",
   "tools.stackSize.discard": "Discard changes",
-  "tools.stackSize.invalid": "Multipliers must be numbers greater than 0."
+  "tools.stackSize.invalid": "Multipliers must be numbers above 0 and no more than {max}."
 }

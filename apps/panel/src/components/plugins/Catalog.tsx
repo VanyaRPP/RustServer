@@ -69,7 +69,11 @@ function CatalogRow({
           <span className="text-sm text-zinc-400">v{plugin.version}</span>
         </p>
         <p className="text-xs text-zinc-500">
-          {plugin.author} · {t('plugins.catalog.downloads', { count: plugin.downloads })} ·{' '}
+          {/* uMod does not give an author or a download count for every plugin. */}
+          {[plugin.author, plugin.downloads ? t('plugins.catalog.downloads', { count: plugin.downloads }) : '']
+            .filter(Boolean)
+            .map((part) => `${part} · `)
+            .join('')}
           <a href={plugin.url} target="_blank" rel="noreferrer" className="text-zinc-400 underline hover:text-zinc-200">
             {t('plugins.catalog.umodPage')}
           </a>

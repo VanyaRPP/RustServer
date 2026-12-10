@@ -42,6 +42,13 @@ export function PlayerActions({ steamId, online, muted, banned, role, onChanged 
   const [reason, setReason] = useState('');
   const [term, setTerm] = useState(1);
   const [newRole, setNewRole] = useState<PlayerRole>(role);
+  // The role changed elsewhere (the player's other row on this page, or in the game): follow it,
+  // or this select would keep the old role and offer to "apply" it.
+  const [knownRole, setKnownRole] = useState<PlayerRole>(role);
+  if (knownRole !== role) {
+    setKnownRole(role);
+    setNewRole(role);
+  }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

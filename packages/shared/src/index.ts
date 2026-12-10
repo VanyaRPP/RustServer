@@ -142,8 +142,8 @@ export interface MapDetails {
 
 export type MapPreview =
   | { status: 'no_key' }
-  /** Nobody has generated this seed and size on RustMaps yet. */
-  | { status: 'missing' }
+  /** RustMaps has no such map: nobody has generated this seed and size yet, or it cancelled the attempt. */
+  | { status: 'missing'; cancelled?: boolean }
   | { status: 'generating'; state: string; queuePosition: number | null }
   | { status: 'ready'; map: MapDetails; serverSaveVersion: number | null };
 

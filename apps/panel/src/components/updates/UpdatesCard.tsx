@@ -71,7 +71,7 @@ export function UpdatesCard() {
     <section id="updates" className="scroll-mt-6 sm:col-span-2">
       <Card title={t('updates.card.title')}>
         <div className="divide-y divide-zinc-800/60">
-          <Row label={t('updates.rust.label')} ok={rust ? !rust.updateAvailable : null}>
+          <Row label={t('updates.rust.label')} ok={rust?.installedBuild ? !rust.updateAvailable : null}>
             {!rust
               ? // Before the first check there is nothing to say yet, installed or not.
                 t(updates.checkedAt ? 'updates.rust.notInstalled' : 'updates.card.notChecked')
@@ -83,7 +83,9 @@ export function UpdatesCard() {
                       installed: String(rust.installedBuild),
                     })
                   : t('updates.rust.new', { latest: rust.latestBuild, installed: String(rust.installedBuild) })
-                : t('updates.rust.current', { build: String(rust.installedBuild) })}
+                : rust.installedBuild
+                  ? t('updates.rust.current', { build: rust.installedBuild })
+                  : t('updates.rust.installedUnknown', { latest: rust.latestBuild })}
           </Row>
           <Row label="Oxide" ok={oxide ? !oxide.updateAvailable : null}>
             {!oxide

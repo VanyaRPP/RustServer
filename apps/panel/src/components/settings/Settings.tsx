@@ -84,6 +84,7 @@ export function Settings() {
       const data = await get<SettingsOverview>('/api/settings');
       setOverview(data);
       setForm((current) => current ?? toForm(data.server));
+      setError(null);
     } catch (err) {
       setError(errorText(err));
     }
@@ -129,6 +130,7 @@ export function Settings() {
   };
 
   const restart = async () => {
+    setError(null);
     try {
       await post('/api/server/restart');
       setResult(null);

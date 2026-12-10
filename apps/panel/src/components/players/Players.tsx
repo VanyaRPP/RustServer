@@ -117,6 +117,10 @@ export function Players() {
   const roles = useMemo(() => new Map((data?.staff ?? []).map((s) => [s.steamId, s.role] as const)), [data]);
   const banned = useMemo(() => new Set((data?.bans ?? []).map((b) => b.steamId)), [data]);
   const onlineIds = useMemo(() => new Set((data?.online ?? []).map((p) => p.steamId)), [data]);
+  const mutedIds = useMemo(
+    () => new Set((data?.online ?? []).filter((p) => p.muted).map((p) => p.steamId)),
+    [data],
+  );
 
   if (!data) return <p className="text-sm text-zinc-400">{error ?? t('common.loading')}</p>;
 
@@ -207,7 +211,7 @@ export function Players() {
                 <PlayerActions
                   steamId={s.steamId}
                   online={onlineIds.has(s.steamId)}
-                  muted={false}
+                  muted={mutedIds.has(s.steamId)}
                   banned={banned.has(s.steamId)}
                   role={s.role}
                   onChanged={refresh}

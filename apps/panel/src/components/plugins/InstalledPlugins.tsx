@@ -79,6 +79,8 @@ function PluginRow({
       onChanged();
     } catch (err) {
       setError(errorText(err));
+    } finally {
+      // Also after a success: if the list fails to refresh, the row stays and must not stay disabled.
       setBusy(false);
     }
   };

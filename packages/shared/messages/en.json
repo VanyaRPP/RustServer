@@ -44,7 +44,7 @@
   "stage.reconfiguring": "Configuring",
   "stage.other": "{name}",
   "stage.findingRelease": "Looking for the latest release",
-  "stage.installing": "Installing",
+  "stage.unpacking": "Unpacking the files",
   "stage.stoppingServer": "Saving the world and stopping the server",
   "stage.updatingRust": "Updating Rust",
   "stage.updatingOxide": "Updating Oxide",

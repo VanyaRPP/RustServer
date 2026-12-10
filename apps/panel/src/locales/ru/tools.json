@@ -52,5 +52,5 @@
   "tools.stackSize.revert": "Возвращать ванильные стаки, когда плагин выключают",
   "tools.stackSize.preview": "Как будет",
   "tools.stackSize.discard": "Отменить изменения",
-  "tools.stackSize.invalid": "Множители — числа больше 0."
+  "tools.stackSize.invalid": "Множители — числа больше 0 и не больше {max}."
 }

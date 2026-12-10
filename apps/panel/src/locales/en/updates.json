@@ -18,6 +18,7 @@
   "updates.rust.new": "New build {latest} is out; you have {installed}.",
   "updates.rust.newDated": "New build {latest} is out ({date}); you have {installed}.",
   "updates.rust.current": "Build {build} is up to date.",
+  "updates.rust.installedUnknown": "The installed build is unknown; the latest is {latest}.",
   "updates.oxide.notInstalled": "Not installed.",
   "updates.oxide.new": "Version {latest} is out; you have {installed}.",
   "updates.oxide.current": "Version {version} is up to date.",

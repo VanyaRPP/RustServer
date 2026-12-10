@@ -66,7 +66,7 @@ export class OxideService {
     const zip = path.join(paths.downloads, ASSET);
     await writeFile(zip, Buffer.from(await res.arrayBuffer()));
 
-    onStage(msg('stage.installing'));
+    onStage(msg('stage.unpacking'));
     try {
       await extractZip(zip, paths.rust);
     } finally {
