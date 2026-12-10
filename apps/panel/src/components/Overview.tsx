@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { CurrentMap, PanelStatus, ServerInfo, TaskInfo } from '@rust-panel/shared';
 import { post } from '@/lib/api';
@@ -114,6 +115,15 @@ function ServerCard({ status }: { status: PanelStatus }) {
       <p className="mt-1 text-sm text-zinc-400">
         {task?.kind === 'oxide' ? 'Встановлюю Oxide. Подробиці — у консолі.' : describe(server, now)}
       </p>
+      {server.state === 'not_installed' && (
+        <p className="mt-1 text-sm text-zinc-400">
+          Маєш архів сервера від друга?{' '}
+          <Link href="/transfer" className="text-accent-400 hover:underline">
+            Імпортуй його
+          </Link>{' '}
+          перед встановленням — тоді одразу підтягнуться його налаштування й плагіни.
+        </p>
+      )}
 
       {task && <Progress task={task} />}
       {server.state === 'running' && server.info && <Stats info={server.info} />}

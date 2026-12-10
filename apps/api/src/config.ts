@@ -50,7 +50,11 @@ export const paths = {
   oxidePlugins: path.join(RUNTIME_DIR, 'rust', 'oxide', 'plugins'),
   /** Previous versions of files the panel overwrote. */
   backups: path.join(RUNTIME_DIR, 'backups'),
+  /** Export archives for a friend. */
+  exports: path.join(RUNTIME_DIR, 'exports'),
+  /** Uploaded archives and their unpacked contents, until applied or discarded. */
+  imports: path.join(RUNTIME_DIR, 'imports'),
   oxideConfig: path.join(RUNTIME_DIR, 'rust', 'oxide', 'config'),
-  /** The panel's static export (`next build`). */
-  panelOut: path.join(ROOT, 'apps', 'panel', 'out'),
+  /** The panel's static export (`next build`); the desktop app passes its own copy. */
+  panelOut: path.resolve(process.env.PANEL_STATIC_DIR ?? path.join(ROOT, 'apps', 'panel', 'out')),
 };

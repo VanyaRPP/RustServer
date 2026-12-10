@@ -140,6 +140,42 @@ export interface RustMapsLimits {
   concurrent: { current: number; allowed: number };
 }
 
+// --- Export / import ---
+
+/** manifest.json in an export archive. */
+export interface TransferManifest {
+  format: 'rust-panel-export';
+  formatVersion: number;
+  createdAt: string;
+  panelVersion: string;
+  server: { hostname: string; worldSize: number; seed: number; maxPlayers: number; identity: string };
+  /** The exporting server's Rust build; a world loads only on a matching Rust save version. */
+  rustBuild: string | null;
+  oxide: { wanted: boolean; version: string | null };
+  plugins: { name: string; title: string; version: string | null }[];
+  includes: { world: boolean; admins: boolean };
+}
+
+export interface ExportFile {
+  name: string;
+  size: number;
+  createdAt: string;
+}
+
+export interface ImportPreview {
+  /** Staged import, to apply or discard. */
+  id: string;
+  manifest: TransferManifest;
+}
+
+export interface ImportResult {
+  /** Where the replaced files went, relative to runtime/. */
+  backup: string;
+  serverInstalled: boolean;
+  /** Oxide is being installed now (the server was installed but Oxide was not). */
+  installingOxide: boolean;
+}
+
 // --- Updates ---
 
 export interface RustUpdateInfo {

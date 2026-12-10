@@ -8,6 +8,7 @@ import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fa
 import { AppModule } from './app.module';
 import { HOST, PORT, paths } from './config';
 import { PanelNotFoundFilter, rewriteNextSegmentUrl } from './lib/next-export';
+import { saveUploadedZip } from './lib/upload';
 
 async function bootstrap() {
   const adapter = new FastifyAdapter({
@@ -18,6 +19,17 @@ async function bootstrap() {
     rewriteUrl: (req: IncomingMessage) => rewriteNextSegmentUrl(req.url ?? '/'),
   });
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter, { logger: ['error', 'warn'] });
+
+  // Export archives arrive as the raw request body; stream them to disk instead of memory.
+  app
+    .getHttpAdapter()
+    .getInstance()
+    .addContentTypeParser('application/zip', (_req, payload, done) => {
+      saveUploadedZip(payload).then(
+        (uploadedFile) => done(null, { uploadedFile }),
+        (err: Error) => done(err, undefined),
+      );
+    });
 
   app.setGlobalPrefix('api');
   // transform: turns query strings into the DTO's types (page=2 → number).

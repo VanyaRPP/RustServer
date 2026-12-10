@@ -42,6 +42,16 @@ export class OxideService {
     return (await this.readManifest()) !== null;
   }
 
+  /**
+   * Marks Oxide as wanted without installing it (an imported server used it):
+   * installing or updating Rust then puts Oxide in.
+   */
+  async markWanted(): Promise<void> {
+    if (await this.isWanted()) return;
+    const manifest: Manifest = { version: null, installedAt: '' };
+    await writeFile(paths.oxideManifest, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+  }
+
   /** Downloads the latest Oxide release and unpacks it over the server. The server must be stopped. */
   async install(log: (text: string) => void, onStage: (stage: string) => void): Promise<void> {
     onStage('Пошук останньої версії');

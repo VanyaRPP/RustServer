@@ -10,6 +10,16 @@ const execFileAsync = promisify(execFile);
 // Git's GNU tar, which cannot.
 const TAR = path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe');
 
+/** Packs `entries` (names inside `cwd`) into a .zip. bsdtar picks the format from the extension. */
+export async function createZip(zip: string, cwd: string, entries: string[]): Promise<void> {
+  try {
+    await execFileAsync(TAR, ['-a', '-c', '-f', zip, '-C', cwd, ...entries], { windowsHide: true });
+  } catch (err) {
+    const stderr = (err as { stderr?: string }).stderr?.trim();
+    throw new Error(`не вдалося створити ${path.basename(zip)}${stderr ? `: ${stderr}` : ''}`);
+  }
+}
+
 /** Unpacks a .zip into `dest`, overwriting files that are already there. */
 export async function extractZip(zip: string, dest: string): Promise<void> {
   try {
