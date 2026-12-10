@@ -172,7 +172,13 @@ All commands run from the repository root.
 ## Linux
 
 Rust Dedicated Server and Oxide both have Linux builds, and the panel installs and runs them the
-same way as on Windows. What you need first (Debian or Ubuntu names):
+same way as on Windows.
+
+> Linux support is new. Building from source, SteamCMD, the Oxide install, process handling and
+> archives were tested on Debian 12. A full server install and a real server start on Linux have
+> not been tested yet, so expect rough edges there.
+
+What you need first (Debian or Ubuntu names):
 
 ```bash
 sudo apt install lib32gcc-s1 unzip zip
