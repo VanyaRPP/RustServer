@@ -14,6 +14,8 @@
     "dev": "concurrently -n api,panel -c blue,green \"npm run dev -w @rust-panel/api\" \"npm run dev -w @rust-panel/panel\"",
     "build": "npm run build -w @rust-panel/panel && npm run build -w @rust-panel/api",
     "start": "npm run start -w @rust-panel/api",
+    "desktop": "npm run build && npm run start -w @rust-panel/desktop",
+    "desktop:dist": "npm run build && npm run dist -w @rust-panel/desktop",
     "typecheck": "npm run typecheck --workspaces --if-present"
   },
   "devDependencies": {
