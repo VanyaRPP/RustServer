@@ -9,11 +9,9 @@
   "updates.banner.available": "Доступны обновления: {list}.",
   "updates.banner.rustWarning": "Пока сервер не обновлён, игроки с новой версией игры не смогут зайти.",
   "updates.banner.link": "К обновлениям",
-
   "updates.confirm.restart": "Сервер остановится с сохранением мира, обновится и запустится снова (несколько минут).",
   "updates.confirm.players": "Игроков онлайн: {count} — их отключит на это время.",
   "updates.confirm.continue": "Продолжить?",
-
   "updates.card.title": "Обновления",
   "updates.rust.label": "Сервер Rust",
   "updates.rust.notInstalled": "Сервер не установлен.",
@@ -35,5 +33,21 @@
   "updates.card.check": "Проверить сейчас",
   "updates.card.checked": "Проверено {date}",
   "updates.card.notChecked": "Ещё не проверяли",
-  "updates.card.hourly": "панель проверяет каждый час"
+  "updates.card.hourly": "панель проверяет каждый час",
+  "updates.panel.label": "Rust Panel",
+  "updates.panel.current": "{version}, самая новая.",
+  "updates.panel.installed": "Сейчас {version}.",
+  "updates.panel.new": "Вышла {latest}, {date}; сейчас {current}.",
+  "updates.panel.whatsNew": "Что нового",
+  "updates.panel.install": "Обновить панель",
+  "updates.panel.download": "Скачать с GitHub",
+  "updates.panel.downloading": "Скачиваю {version}: {percent}%",
+  "updates.panel.restarting": "Перезапускаюсь в {version}…",
+  "updates.panel.auto": "Устанавливать новые версии самостоятельно",
+  "updates.panel.autoHint": "Панель перезапускается на несколько секунд; сервер Rust продолжает работать.",
+  "updates.panel.manual": "Обновляться сама умеет только программа для Windows; здесь новую версию бери с GitHub.",
+  "updates.panel.confirm": "Скачать Rust Panel {version} и перезапустить панель? Это займёт около минуты; сервер Rust продолжит работать.",
+  "updates.banner.panelAvailable": "Вышла Rust Panel {version}.",
+  "updates.banner.panelDownloading": "Скачиваю Rust Panel {version} ({percent}%). Потом панель перезапустится на несколько секунд; сервер Rust продолжает работать.",
+  "updates.banner.panelRestarting": "Rust Panel перезапускается в {version}…"
 }

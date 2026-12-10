@@ -205,5 +205,18 @@
   "network.noRouter": "No router answered over UPnP. Forward the port by hand in the router's settings.",
   "network.upnpFailed": "The router refused: {error}",
   "network.portOpened": "The router now forwards UDP port {port} to {address}.",
-  "network.portClosed": "The router no longer forwards UDP port {port}."
+  "network.portClosed": "The router no longer forwards UDP port {port}.",
+  "updates.checkFailedPanel": "Could not check for a new Rust Panel: {error}",
+  "panelUpdate.available": "Rust Panel {version} is out (this is {current}).",
+  "panelUpdate.downloading": "Downloading Rust Panel {version}…",
+  "panelUpdate.installing": "Rust Panel {version} is downloaded and checked: the panel restarts into it. The Rust server keeps running.",
+  "panelUpdate.updated": "Rust Panel updated: {from} → {to}.",
+  "panelUpdate.failed": "Could not update Rust Panel to {version}: {error}",
+  "panelUpdate.cannotInstall": "Only the Windows app updates itself. Download the new version from GitHub.",
+  "panelUpdate.alreadyRunning": "The panel is already updating.",
+  "panelUpdate.nothing": "There is no newer Rust Panel to install.",
+  "panelUpdate.noFile": "Release {version} has no RustPanel.exe with a checksum to check it by.",
+  "panelUpdate.inProgress": "Rust Panel is updating itself; try again in a minute.",
+  "panelUpdate.autoOn": "Rust Panel will install its new versions by itself.",
+  "panelUpdate.autoOff": "Rust Panel will only tell about its new versions."
 }

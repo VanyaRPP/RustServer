@@ -55,6 +55,9 @@ async function bootstrap() {
     app.useGlobalFilters(new PanelNotFoundFilter(path.join(paths.panelOut, '404.html')));
   }
 
+  // The Windows app runs this API in its own process and closes it before restarting (an update).
+  (globalThis as { rustPanelApi?: { close(): Promise<void> } }).rustPanelApi = { close: () => app.close() };
+
   await app.listen(PORT, HOST);
   console.log(`Rust Panel is running: http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}`);
 }

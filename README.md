@@ -58,6 +58,14 @@ The exe is not signed, so Windows may show "Windows protected your PC": choose *
   When something is out, a banner appears on every page. **Update all** stops the server (saving
   first), updates Rust (Oxide is put back afterwards), Oxide and the plugins, and starts the
   server again if it was running. Plugins can also be updated on their own, without a restart.
+- **The panel updates itself** (the Windows app): with the hourly check it asks GitHub for
+  the latest Rust Panel release. A new `RustPanel.exe` is downloaded next to the running one and
+  checked against the size and SHA-256 that GitHub publishes for it; then the panel closes, a
+  hidden PowerShell puts the new exe in place and starts it. It takes about half a minute and the
+  Rust server keeps running. "Install new versions by themselves" (on by default, in the Updates
+  card) does it as soon as nothing else runs (a wipe, a backup, an update); off, the panel only
+  shows a banner and an **Update the panel** button. Run from source (`npm start`, Linux), it
+  just says a new version is out and links to it.
 - **Players:**
   - who is online: time in game, ping, health, muted chat;
   - a history of players who have joined (`runtime/players.json`), with "last seen";
@@ -395,6 +403,7 @@ Environment variables:
 | `PANEL_RUNTIME_DIR` | `./runtime` | Where the Rust server and the panel's data live |
 | `PANEL_STATIC_DIR` | `apps/panel/out` | The built panel the API serves |
 | `PANEL_API_URL` | `http://127.0.0.1:3000` | Where `next dev` forwards `/api` (development only) |
+| `PANEL_RELEASES_URL` | GitHub's latest release | Where the panel looks for its new version, e.g. to try an update before publishing it |
 
 ## Security
 

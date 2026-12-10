@@ -5,12 +5,17 @@
 // this process. The data lives in "RustPanel-data" next to the exe, or in a folder the user chose
 // (Settings → Data folder), remembered in RustPanel.json next to the exe. Closing the window keeps
 // the panel in the tray; "Exit" stops the panel. The Rust server runs on in either case.
+//
+// Updates: the API checks GitHub for a new release, downloads the exe next to this one and checks
+// it; then installUpdate() below has it put in place once this run ends, and started. The Rust
+// server runs on meanwhile.
+import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { rmdir } from 'node:fs/promises';
+import { rm, rmdir } from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, shell, Tray, type IpcMainInvokeEvent } from 'electron';
-import type { DataFolderError, DataFolderResult, DesktopDataFolder } from '@rust-panel/shared';
+import type { DataFolderError, DataFolderResult, DesktopDataFolder, DesktopHost } from '@rust-panel/shared';
 import {
   checkWritable,
   folderSize,
@@ -27,6 +32,8 @@ import { TRAY_ICON, WINDOW_ICON } from './icons.generated';
 const PORT = Number(process.env.PANEL_PORT ?? 3000);
 const PANEL_URL = `http://127.0.0.1:${PORT}/`;
 const START_TIMEOUT_MS = 60_000;
+/** The exe the user started; the portable exe runs from a copy it unpacks. None in development. */
+const PORTABLE_EXE = process.env.PORTABLE_EXECUTABLE_FILE ?? null;
 
 /** The variables as this run got them: startApi() sets them for the API, a restart must not inherit that. */
 const ORIGINAL_ENV = {
@@ -201,14 +208,71 @@ async function waitForPanel(): Promise<boolean> {
 /** The server or SteamCMD is using the data folder: it must not move now. */
 async function serverBusy(): Promise<boolean> {
   const status = await getJson<{ server?: { state?: string }; task?: unknown }>('api/status');
-  const updates = await getJson<{ checking?: boolean; applying?: boolean }>('api/updates');
+  const updates = await getJson<{ checking?: boolean; applying?: boolean; panel?: { stage?: string } }>('api/updates');
   const state = status?.server?.state;
   return (
     !status ||
     Boolean(status.task) ||
     (state !== 'stopped' && state !== 'not_installed') ||
-    Boolean(updates?.checking || updates?.applying)
+    Boolean(updates?.checking || updates?.applying) ||
+    (updates?.panel?.stage ?? 'idle') !== 'idle'
   );
+}
+
+/** Lets the API save what it keeps in memory (the monitoring readings) before this process ends. */
+async function closeApi(): Promise<void> {
+  const api = (globalThis as { rustPanelApi?: { close(): Promise<void> } }).rustPanelApi;
+  if (!api) return;
+  await Promise.race([api.close().catch(() => {}), new Promise((resolve) => setTimeout(resolve, 10_000))]);
+}
+
+/**
+ * Puts the new exe, downloaded and checked by the API, in place of this one and starts it. The
+ * portable exe that unpacked and started this app (our parent process) keeps its file locked until
+ * this app has ended and it has cleaned up, so a hidden PowerShell waits for it, moves the new exe
+ * in and starts it. If the move keeps failing it starts the old exe again: the panel comes back
+ * either way, and tries the update again later.
+ *
+ * Two steps, because Windows PowerShell started detached (no console) runs nothing, and a child
+ * started attached is ended together with this app: the attached one only starts the real helper,
+ * hidden and on its own, and ends.
+ */
+async function installUpdate(downloaded: string): Promise<void> {
+  if (!PORTABLE_EXE) throw new Error('not running as RustPanel.exe');
+  const folder = path.dirname(PORTABLE_EXE);
+  const quote = (value: string) => `'${value.replace(/'/g, "''")}'`;
+  const encode = (script: string) => Buffer.from(script, 'utf16le').toString('base64');
+  const helper = [
+    `Wait-Process -Id ${process.ppid} -Timeout 120 -ErrorAction SilentlyContinue`,
+    `for ($i = 0; $i -lt 60; $i++) {`,
+    `  try { Move-Item -LiteralPath ${quote(downloaded)} -Destination ${quote(PORTABLE_EXE)} -Force -ErrorAction Stop; break }`,
+    `  catch { Start-Sleep -Milliseconds 500 }`,
+    `}`,
+    `Start-Process -FilePath ${quote(PORTABLE_EXE)} -WorkingDirectory ${quote(folder)}`,
+  ].join('\n');
+  const starter =
+    `Start-Process -FilePath powershell.exe -WindowStyle Hidden -WorkingDirectory ${quote(folder)} ` +
+    `-ArgumentList '-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-EncodedCommand','${encode(helper)}'`;
+
+  // The new run gets the environment this one started with, as on any restart.
+  restoreEnv();
+  await new Promise<void>((resolve, reject) => {
+    const child = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', encode(starter)], {
+      // Not in the folder the portable exe unpacked to: it is deleted when this run ends.
+      cwd: folder,
+      stdio: 'ignore',
+      windowsHide: true,
+    });
+    child.once('error', reject);
+    child.once('exit', (code) => (code === 0 ? resolve() : reject(new Error(`PowerShell ended with code ${code}`))));
+  });
+  quitting = true;
+  setTimeout(() => void closeApi().finally(() => app.exit(0)), 100);
+}
+
+/** A download an update left behind (the panel was closed meanwhile, or the move failed). */
+function removeUpdateLeftovers(): void {
+  if (PORTABLE_EXE) void rm(`${PORTABLE_EXE}.download`, { force: true }).catch(() => {});
 }
 
 /** Starts the API in this process. It reads its paths and port from the environment. */
@@ -219,16 +283,24 @@ function startApi(): void {
   const bundle = path.join(__dirname, 'api.cjs');
   if (!existsSync(bundle)) throw new Error(`No ${bundle}: run "npm run bundle" first.`);
   ownsApi = true;
+  if (PORTABLE_EXE) {
+    const host: DesktopHost = { exePath: PORTABLE_EXE, installUpdate };
+    (globalThis as { rustPanelDesktopHost?: DesktopHost }).rustPanelDesktopHost = host;
+  }
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require(bundle);
 }
 
 /** Starts this app again, e.g. with another data folder (the API reads its folder once, at start). */
-function restart(): void {
+function restoreEnv(): void {
   for (const [key, value] of Object.entries(ORIGINAL_ENV)) {
     if (value === undefined) delete process.env[key];
     else process.env[key] = value;
   }
+}
+
+function restart(): void {
+  restoreEnv();
   // Restart the portable exe itself: the folder it unpacked to is removed when this run ends.
   const portable = process.env.PORTABLE_EXECUTABLE_FILE;
   app.relaunch(portable ? { execPath: portable, args: [] } : undefined);
@@ -458,8 +530,12 @@ function createTray(): void {
 
 // `npm run desktop` runs under the package name "@rust-panel/desktop", whose slash Electron's
 // single-instance lock cannot use (every start quit at once). A folder of its own also keeps a
-// development run apart from an installed RustPanel.exe.
-if (!app.isPackaged) app.setPath('userData', path.join(app.getPath('appData'), 'Rust Panel (dev)'));
+// development run apart from an installed RustPanel.exe. A panel on another port (PANEL_PORT) is
+// another panel: it gets its own lock too, so it can run next to the usual one.
+if (!app.isPackaged || PORT !== 3000) {
+  const name = (app.isPackaged ? 'Rust Panel' : 'Rust Panel (dev)') + (PORT !== 3000 ? ` (port ${PORT})` : '');
+  app.setPath('userData', path.join(app.getPath('appData'), name));
+}
 
 if (!app.requestSingleInstanceLock()) {
   // Already running: the first instance shows its window (see 'second-instance').
@@ -472,6 +548,7 @@ if (!app.requestSingleInstanceLock()) {
 
   void app.whenReady().then(async () => {
     Menu.setApplicationMenu(null);
+    removeUpdateLeftovers();
     if (!(await panelAnswers())) {
       if (!(await checkChosenFolder())) {
         app.exit(0);

@@ -215,6 +215,36 @@ export interface PluginUpdateInfo {
   latest: string;
 }
 
+/** Rust Panel's own new versions, from its GitHub releases. */
+export interface PanelUpdateStatus {
+  current: string;
+  /** The newest release; null before the first check or when GitHub did not answer. */
+  latest: string | null;
+  available: boolean;
+  releaseUrl: string | null;
+  publishedAt: string | null;
+  /** The Windows app can replace itself; elsewhere the release page has the download. */
+  canInstall: boolean;
+  /** Install new versions without being asked (the Windows app only). */
+  auto: boolean;
+  stage: 'idle' | 'downloading' | 'restarting';
+  /** While downloading, 0..1. */
+  progress: number | null;
+  /** The last attempt failed. */
+  error: Msg | null;
+}
+
+/**
+ * What the Windows app gives the API that runs in its process, as globalThis.rustPanelDesktopHost.
+ * Absent when the API runs on its own (npm start, Linux).
+ */
+export interface DesktopHost {
+  /** The exe the user started: the portable exe, not the copy it unpacked to a temp folder. */
+  exePath: string;
+  /** Puts the downloaded exe in place of the running one (undone if that fails), then restarts into it. */
+  installUpdate(downloaded: string): Promise<void>;
+}
+
 export interface UpdatesStatus {
   checking: boolean;
   /** "Update all" is running; `stage` says what it is doing. */
@@ -227,8 +257,9 @@ export interface UpdatesStatus {
   /** null when Oxide is not installed. */
   oxide: OxideUpdateInfo | null;
   plugins: PluginUpdateInfo[];
-  /** Any of the above has an update. */
+  /** Any of the above has an update (the panel's own is separate). */
   available: boolean;
+  panel: PanelUpdateStatus;
 }
 
 // --- Players ---

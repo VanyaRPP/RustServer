@@ -8,6 +8,7 @@ import { PluginsService } from '../plugins/plugins.service';
 import { findPluginByName } from '../plugins/umod';
 import { ServerService } from '../server/server.service';
 import { SteamCmdService } from '../steamcmd/steamcmd.service';
+import { PanelUpdateService } from './panel-update.service';
 
 const FIRST_CHECK_MS = 20_000;
 const CHECK_EVERY_MS = 60 * 60_000;
@@ -43,7 +44,12 @@ export class UpdatesService implements OnModuleInit, OnApplicationShutdown {
     private readonly steamcmd: SteamCmdService,
     private readonly oxide: OxideService,
     private readonly pluginsService: PluginsService,
+    private readonly panel: PanelUpdateService,
   ) {
+    // A restart of the panel would cut an update or a SteamCMD run short.
+    this.panel.addBlocker(() =>
+      this.applying ? msg('updates.alreadyRunning') : this.server.isBusy() ? msg('server.busyTask') : null,
+    );
     // A plugin was updated or removed: it no longer needs an update.
     this.log.events.on('plugin-changed', (name: string) => {
       this.plugins = this.plugins.filter((p) => p.name !== name);
@@ -70,6 +76,7 @@ export class UpdatesService implements OnModuleInit, OnApplicationShutdown {
       oxide: this.oxideInfo,
       plugins: this.plugins,
       available: Boolean(this.rust?.updateAvailable || this.oxideInfo?.updateAvailable || this.plugins.length),
+      panel: this.panel.status(),
     };
   }
 
@@ -80,6 +87,9 @@ export class UpdatesService implements OnModuleInit, OnApplicationShutdown {
     const errors: Msg[] = [];
     try {
       const [rust, oxide, plugins] = await Promise.all([
+        this.panel.check().catch((err) => {
+          errors.push(msg('updates.checkFailedPanel', { error: errorText(err) }));
+        }),
         this.checkRust().catch((err) => {
           errors.push(msg('updates.checkFailedRust', { error: errorText(err) }));
           return this.rust;
@@ -92,7 +102,7 @@ export class UpdatesService implements OnModuleInit, OnApplicationShutdown {
           errors.push(msg('updates.checkFailedPlugins', { error: errorText(err) }));
           return this.plugins;
         }),
-      ]);
+      ]).then(([, ...rest]) => rest);
       this.rust = rust;
       this.oxideInfo = oxide;
       this.plugins = plugins;
@@ -112,6 +122,7 @@ export class UpdatesService implements OnModuleInit, OnApplicationShutdown {
     if (this.applying) throw conflict('updates.alreadyRunning');
     if (this.checking) throw conflict('updates.checking');
     if (this.server.isBusy()) throw conflict('server.busyTask');
+    if (this.panel.busy()) throw conflict('panelUpdate.inProgress');
 
     const rust = parts.rust && Boolean(this.rust?.updateAvailable);
     const oxide = parts.oxide && Boolean(this.oxideInfo?.updateAvailable);

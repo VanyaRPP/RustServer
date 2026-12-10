@@ -16,6 +16,10 @@ export const PORT = Number(process.env.PANEL_PORT ?? 3000);
 // Everything downloaded or generated at run time lives here and stays out of git.
 export const RUNTIME_DIR = path.resolve(process.env.PANEL_RUNTIME_DIR ?? path.join(ROOT, 'runtime'));
 
+/** Rust Panel's newest release. PANEL_RELEASES_URL points elsewhere, e.g. to try an update before publishing it. */
+export const RELEASES_URL =
+  process.env.PANEL_RELEASES_URL ?? 'https://api.github.com/repos/VanyaRPP/EasyRustServer/releases/latest';
+
 /** Steam app id of Rust Dedicated Server. */
 export const RUST_APP_ID = 258550;
 
@@ -33,6 +37,8 @@ export const paths = {
   settings: path.join(RUNTIME_DIR, 'settings.json'),
   /** The panel's own settings, such as the RustMaps API key. Secret: never sent to the browser. */
   panelConfig: path.join(RUNTIME_DIR, 'panel.json'),
+  /** Whether the panel installs its new versions by itself, and the version that last ran. */
+  panelUpdate: path.join(RUNTIME_DIR, 'panel-update.json'),
   /** The latest map image the server uploaded (CurrentMap). */
   currentMap: path.join(RUNTIME_DIR, 'map.json'),
   /** Rust's save folders, one per identity. Bans and roles are in <identity>/cfg. */

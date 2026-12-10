@@ -19,6 +19,7 @@ import { conflict, errorMsg, msg, type MessageCode } from '../messages';
 import { ServerService } from '../server/server.service';
 import { SettingsService } from '../settings/settings.service';
 import { UpdatesService } from '../updates/updates.service';
+import { PanelUpdateService } from '../updates/panel-update.service';
 import { BackupsService } from './backups.service';
 import {
   chatText,
@@ -69,7 +70,11 @@ export class MaintenanceService implements OnModuleInit, OnApplicationShutdown {
     private readonly settings: SettingsService,
     private readonly backups: BackupsService,
     private readonly updates: UpdatesService,
-  ) {}
+    private readonly panelUpdate: PanelUpdateService,
+  ) {
+    // A restart of the panel would cut a wipe, backup or restore short.
+    this.panelUpdate.addBlocker(() => (this.job ? msg('maintenance.busy') : null));
+  }
 
   async onModuleInit(): Promise<void> {
     try {
@@ -174,6 +179,7 @@ export class MaintenanceService implements OnModuleInit, OnApplicationShutdown {
   ): void {
     if (this.job) throw conflict('maintenance.busy');
     if (this.server.isBusy() || this.updates.status().applying) throw conflict('server.busyTask');
+    if (this.panelUpdate.busy()) throw conflict('panelUpdate.inProgress');
 
     const job: RunningJob = {
       kind,
@@ -300,7 +306,7 @@ export class MaintenanceService implements OnModuleInit, OnApplicationShutdown {
   // --- the schedule ---
 
   private async tick(): Promise<void> {
-    if (this.ticking || this.job || this.server.isBusy()) return;
+    if (this.ticking || this.job || this.server.isBusy() || this.panelUpdate.busy()) return;
     this.ticking = true;
     try {
       const now = new Date();

@@ -7,11 +7,9 @@
   "updates.banner.available": "Updates available: {list}.",
   "updates.banner.rustWarning": "Until the server is updated, players on the new game version cannot join.",
   "updates.banner.link": "View updates",
-
   "updates.confirm.restart": "The server will save the world, stop, update and start again (takes a few minutes).",
   "updates.confirm.players": "Players online: {count}. They will be disconnected during the update.",
   "updates.confirm.continue": "Continue?",
-
   "updates.card.title": "Updates",
   "updates.rust.label": "Rust server",
   "updates.rust.notInstalled": "The server is not installed.",
@@ -33,5 +31,21 @@
   "updates.card.check": "Check now",
   "updates.card.checked": "Checked {date}",
   "updates.card.notChecked": "Not checked yet",
-  "updates.card.hourly": "the panel checks every hour"
+  "updates.card.hourly": "the panel checks every hour",
+  "updates.panel.label": "Rust Panel",
+  "updates.panel.current": "{version}, the newest.",
+  "updates.panel.installed": "This is {version}.",
+  "updates.panel.new": "{latest} is out, {date}; this is {current}.",
+  "updates.panel.whatsNew": "What's new",
+  "updates.panel.install": "Update the panel",
+  "updates.panel.download": "Download from GitHub",
+  "updates.panel.downloading": "Downloading {version}: {percent}%",
+  "updates.panel.restarting": "Restarting into {version}…",
+  "updates.panel.auto": "Install new versions by themselves",
+  "updates.panel.autoHint": "The panel restarts for a few seconds; the Rust server keeps running.",
+  "updates.panel.manual": "Only the Windows app updates itself; here, take the new version from GitHub.",
+  "updates.panel.confirm": "Download Rust Panel {version} and restart the panel? It takes about a minute; the Rust server keeps running.",
+  "updates.banner.panelAvailable": "Rust Panel {version} is out.",
+  "updates.banner.panelDownloading": "Downloading Rust Panel {version} ({percent}%). Then the panel restarts for a few seconds; the Rust server keeps running.",
+  "updates.banner.panelRestarting": "Rust Panel restarts into {version}…"
 }

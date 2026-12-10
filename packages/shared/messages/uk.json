@@ -205,5 +205,18 @@
   "network.noRouter": "Жоден роутер не відповів через UPnP. Переадресуй порт вручну в налаштуваннях роутера.",
   "network.upnpFailed": "Роутер відмовив: {error}",
   "network.portOpened": "Роутер тепер переадресовує UDP-порт {port} на {address}.",
-  "network.portClosed": "Роутер більше не переадресовує UDP-порт {port}."
+  "network.portClosed": "Роутер більше не переадресовує UDP-порт {port}.",
+  "updates.checkFailedPanel": "Не вдалося перевірити нову версію Rust Panel: {error}",
+  "panelUpdate.available": "Вийшла Rust Panel {version} (зараз {current}).",
+  "panelUpdate.downloading": "Завантажую Rust Panel {version}…",
+  "panelUpdate.installing": "Rust Panel {version} завантажено й перевірено: панель перезапускається в нову версію. Сервер Rust працює далі.",
+  "panelUpdate.updated": "Rust Panel оновлено: {from} → {to}.",
+  "panelUpdate.failed": "Не вдалося оновити Rust Panel до {version}: {error}",
+  "panelUpdate.cannotInstall": "Оновлюватися сама вміє лише програма для Windows. Завантаж нову версію з GitHub.",
+  "panelUpdate.alreadyRunning": "Панель уже оновлюється.",
+  "panelUpdate.nothing": "Новішої Rust Panel для встановлення немає.",
+  "panelUpdate.noFile": "У релізі {version} немає RustPanel.exe з контрольною сумою для перевірки.",
+  "panelUpdate.inProgress": "Rust Panel оновлюється; спробуй за хвилину.",
+  "panelUpdate.autoOn": "Rust Panel встановлюватиме нові версії самостійно.",
+  "panelUpdate.autoOff": "Rust Panel лише повідомлятиме про нові версії."
 }

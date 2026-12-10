@@ -2,10 +2,105 @@
 
 import { useState, type ReactNode } from 'react';
 import type { UpdatesStatus } from '@rust-panel/shared';
-import { post } from '@/lib/api';
+import { post, put } from '@/lib/api';
 import { useI18n } from '@/lib/i18n';
 import { usePanel } from '@/lib/panel';
 import { Button, Card, Dot } from '../ui';
+
+/** Rust Panel itself: its version, the newest release, and updating to it. */
+function PanelRow() {
+  const { t, msg, error: errorText, formatDateTime } = useI18n();
+  const { updates, setUpdates } = usePanel();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!updates) return null;
+  const p = updates.panel;
+
+  const call = async (send: () => Promise<UpdatesStatus>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      setUpdates(await send());
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const install = () => {
+    if (window.confirm(t('updates.panel.confirm', { version: String(p.latest) }))) {
+      void call(() => post<UpdatesStatus>('/api/updates/panel/install'));
+    }
+  };
+
+  return (
+    <Row label={t('updates.panel.label')} ok={p.latest ? !p.available : null}>
+      {p.stage === 'downloading' ? (
+        <>
+          <p>{t('updates.panel.downloading', { version: String(p.latest), percent: Math.round((p.progress ?? 0) * 100) })}</p>
+          <div className="mt-1.5 h-1.5 w-56 max-w-full overflow-hidden rounded-full bg-zinc-800">
+            <div className="h-full rounded-full bg-sky-400 transition-[width]" style={{ width: `${(p.progress ?? 0) * 100}%` }} />
+          </div>
+        </>
+      ) : p.stage === 'restarting' ? (
+        t('updates.panel.restarting', { version: String(p.latest) })
+      ) : p.available ? (
+        <>
+          <p>
+            {t('updates.panel.new', {
+              latest: String(p.latest),
+              current: p.current,
+              date: p.publishedAt ? formatDateTime(p.publishedAt) : '…',
+            })}
+          </p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+            {p.canInstall ? (
+              <Button variant="primary" className="!px-2.5 !py-1" disabled={busy} onClick={install}>
+                {t('updates.panel.install')}
+              </Button>
+            ) : (
+              p.releaseUrl && (
+                <a href={p.releaseUrl} target="_blank" rel="noreferrer" className="rounded-md bg-zinc-800 px-2.5 py-1 text-zinc-100 hover:bg-zinc-700">
+                  {t('updates.panel.download')}
+                </a>
+              )
+            )}
+            {p.releaseUrl && p.canInstall && (
+              <a href={p.releaseUrl} target="_blank" rel="noreferrer" className="text-sky-300 hover:underline">
+                {t('updates.panel.whatsNew')}
+              </a>
+            )}
+          </div>
+          {!p.canInstall && <p className="mt-1 text-xs text-zinc-500">{t('updates.panel.manual')}</p>}
+        </>
+      ) : p.latest ? (
+        t('updates.panel.current', { version: p.current })
+      ) : (
+        t('updates.panel.installed', { version: p.current })
+      )}
+      {p.canInstall && p.stage === 'idle' && (
+        <label className="mt-2 flex items-start gap-2 text-sm text-zinc-300">
+          <input
+            type="checkbox"
+            className="mt-0.5 accent-accent-500"
+            checked={p.auto}
+            disabled={busy}
+            onChange={(e) => {
+              const enabled = e.target.checked;
+              void call(() => put<UpdatesStatus>('/api/updates/panel/auto', { enabled }));
+            }}
+          />
+          <span>
+            {t('updates.panel.auto')}
+            <span className="block text-xs text-zinc-500">{t('updates.panel.autoHint')}</span>
+          </span>
+        </label>
+      )}
+      {p.error && <p className="mt-1 text-red-300">{msg(p.error)}</p>}
+      {error && <p className="mt-1 text-red-300">{error}</p>}
+    </Row>
+  );
+}
 
 function Row({ label, ok, children }: { label: string; ok: boolean | null; children: ReactNode }) {
   return (
@@ -71,6 +166,7 @@ export function UpdatesCard() {
     <section id="updates" className="scroll-mt-6 sm:col-span-2">
       <Card title={t('updates.card.title')}>
         <div className="divide-y divide-zinc-800/60">
+          <PanelRow />
           <Row label={t('updates.rust.label')} ok={rust?.installedBuild ? !rust.updateAvailable : null}>
             {!rust
               ? // Before the first check there is nothing to say yet, installed or not.

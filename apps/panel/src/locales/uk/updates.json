@@ -9,11 +9,9 @@
   "updates.banner.available": "Доступні оновлення: {list}.",
   "updates.banner.rustWarning": "Поки сервер не оновлено, гравці з новою версією гри не зможуть зайти.",
   "updates.banner.link": "До оновлень",
-
   "updates.confirm.restart": "Сервер зупиниться зі збереженням світу, оновиться і запуститься знову (кілька хвилин).",
   "updates.confirm.players": "Гравців онлайн: {count} — їх відключить на цей час.",
   "updates.confirm.continue": "Продовжити?",
-
   "updates.card.title": "Оновлення",
   "updates.rust.label": "Сервер Rust",
   "updates.rust.notInstalled": "Сервер не встановлено.",
@@ -35,5 +33,21 @@
   "updates.card.check": "Перевірити зараз",
   "updates.card.checked": "Перевірено {date}",
   "updates.card.notChecked": "Ще не перевіряли",
-  "updates.card.hourly": "панель перевіряє щогодини"
+  "updates.card.hourly": "панель перевіряє щогодини",
+  "updates.panel.label": "Rust Panel",
+  "updates.panel.current": "{version}, найновіша.",
+  "updates.panel.installed": "Зараз {version}.",
+  "updates.panel.new": "Вийшла {latest}, {date}; зараз {current}.",
+  "updates.panel.whatsNew": "Що нового",
+  "updates.panel.install": "Оновити панель",
+  "updates.panel.download": "Завантажити з GitHub",
+  "updates.panel.downloading": "Завантажую {version}: {percent}%",
+  "updates.panel.restarting": "Перезапускаюся в {version}…",
+  "updates.panel.auto": "Встановлювати нові версії самостійно",
+  "updates.panel.autoHint": "Панель перезапускається на кілька секунд; сервер Rust працює далі.",
+  "updates.panel.manual": "Оновлюватися сама вміє лише програма для Windows; тут нову версію бери з GitHub.",
+  "updates.panel.confirm": "Завантажити Rust Panel {version} і перезапустити панель? Це займе близько хвилини; сервер Rust працюватиме далі.",
+  "updates.banner.panelAvailable": "Вийшла Rust Panel {version}.",
+  "updates.banner.panelDownloading": "Завантажую Rust Panel {version} ({percent}%). Потім панель перезапуститься на кілька секунд; сервер Rust працює далі.",
+  "updates.banner.panelRestarting": "Rust Panel перезапускається в {version}…"
 }

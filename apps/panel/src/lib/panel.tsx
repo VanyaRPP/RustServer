@@ -64,7 +64,7 @@ export function PanelProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Often while a check or an update runs, rarely otherwise.
-  const updatesBusy = Boolean(updates?.applying || updates?.checking);
+  const updatesBusy = Boolean(updates?.applying || updates?.checking || (updates && updates.panel.stage !== 'idle'));
   useEffect(() => {
     void refreshUpdates();
     const timer = setInterval(refreshUpdates, updatesBusy ? UPDATES_BUSY_MS : UPDATES_IDLE_MS);
