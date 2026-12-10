@@ -1,6 +1,6 @@
 {
   "name": "@rust-panel/api",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": true,
   "description": "The panel API: NestJS on Fastify. In production it also serves the built panel.",
   "scripts": {
