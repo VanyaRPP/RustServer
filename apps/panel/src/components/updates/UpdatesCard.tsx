@@ -73,7 +73,8 @@ export function UpdatesCard() {
         <div className="divide-y divide-zinc-800/60">
           <Row label={t('updates.rust.label')} ok={rust ? !rust.updateAvailable : null}>
             {!rust
-              ? t('updates.rust.notInstalled')
+              ? // Before the first check there is nothing to say yet, installed or not.
+                t(updates.checkedAt ? 'updates.rust.notInstalled' : 'updates.card.notChecked')
               : rust.updateAvailable
                 ? rust.releasedAt
                   ? t('updates.rust.newDated', {
@@ -86,16 +87,16 @@ export function UpdatesCard() {
           </Row>
           <Row label="Oxide" ok={oxide ? !oxide.updateAvailable : null}>
             {!oxide
-              ? t('updates.oxide.notInstalled')
+              ? t(updates.checkedAt ? 'updates.oxide.notInstalled' : 'updates.card.notChecked')
               : oxide.updateAvailable
                 ? t('updates.oxide.new', { latest: String(oxide.latest), installed: String(oxide.installed) })
                 : oxide.installed !== null
                   ? t('updates.oxide.current', { version: oxide.installed })
                   : t('updates.oxide.currentUnknown')}
           </Row>
-          <Row label={t('updates.plugins.label')} ok={plugins.length === 0}>
+          <Row label={t('updates.plugins.label')} ok={updates.checkedAt ? plugins.length === 0 : null}>
             {plugins.length === 0 ? (
-              t('updates.plugins.none')
+              t(updates.checkedAt ? 'updates.plugins.none' : 'updates.card.notChecked')
             ) : (
               <ul>
                 {plugins.map((p) => (
