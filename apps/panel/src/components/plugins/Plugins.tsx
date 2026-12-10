@@ -7,6 +7,7 @@ import { usePanel } from '@/lib/panel';
 import { Catalog } from './Catalog';
 import { InstalledPlugins } from './InstalledPlugins';
 import { OxideCard } from './OxideCard';
+import { Recommended } from './Recommended';
 
 /** Oxide compiles plugins in the background, so the list is refreshed every few seconds. */
 const REFRESH_MS = 5000;
@@ -46,6 +47,9 @@ export function Plugins() {
     <div className="grid max-w-4xl gap-4">
       {error && <p className="text-sm text-red-300">{error}</p>}
       <OxideCard oxide={overview?.oxide ?? null} status={status} />
+      {overview && (
+        <Recommended installed={installed} oxideInstalled={overview.oxide.installed} onInstalled={refresh} />
+      )}
       {overview && (
         <InstalledPlugins plugins={overview.plugins} serverRunning={overview.serverRunning} onChanged={refresh} />
       )}

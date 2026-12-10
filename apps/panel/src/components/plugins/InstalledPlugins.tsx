@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { InstalledPlugin } from '@rust-panel/shared';
 import { del, errorMessage, post } from '@/lib/api';
 import { usePanel } from '@/lib/panel';
@@ -39,6 +39,18 @@ function PluginRow({
   const { updates, refreshUpdates } = usePanel();
   const update = updates?.plugins.find((u) => u.name === plugin.name);
   const Extras = PLUGIN_EXTRAS[plugin.name];
+  const rowRef = useRef<HTMLLIElement>(null);
+
+  // "Configure" in the recommended list opens this section (lib/recommended.ts).
+  useEffect(() => {
+    const open = (event: Event) => {
+      if ((event as CustomEvent<string>).detail !== plugin.name) return;
+      setManaging(true);
+      requestAnimationFrame(() => rowRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    };
+    window.addEventListener('open-plugin', open);
+    return () => window.removeEventListener('open-plugin', open);
+  }, [plugin.name]);
 
   const upgrade = async () => {
     if (!update) return;
@@ -69,7 +81,7 @@ function PluginRow({
   };
 
   return (
-    <li className="py-3 first:pt-0 last:pb-0">
+    <li ref={rowRef} className="scroll-mt-6 py-3 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="flex flex-wrap items-center gap-2">
