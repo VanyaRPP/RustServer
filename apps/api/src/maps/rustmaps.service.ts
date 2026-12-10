@@ -15,8 +15,28 @@ import { PanelConfigService } from '../settings/panel-config.service';
 const API = 'https://api.rustmaps.com/v4';
 const READY_CACHE_MS = 30 * 60_000;
 
-/** Terrain features counted separately in the map stats, not shown as monuments. */
-const TERRAIN_RE = /^(Mountain|Swamp|Ice Lake|Iceberg|Cave|Water Well|Lake|Canyon|Oasis|Buildable Rock)/i;
+/**
+ * Not shown as monuments: terrain, rock formations (counted in buildableRocks),
+ * power lines and substations, tunnel entrances and roadside ruins.
+ */
+const HIDDEN_RE =
+  /^(Mountain|Swamp|Ice Lake|Iceberg|Cave|Water Well|Lake|Canyon|Oasis|Power Substation|Powerline|Tunnel Entrance|Ruin)\b|Rock$/i;
+/** "Fishing Village A", "… B", "… C" are one kind of monument. */
+const VARIANT_RE = / [A-E]$/;
+
+/** Monument counts by kind, noise left out. */
+export function summarizeMonuments(
+  monuments: { type?: string; nameOverride?: string | null }[],
+): { type: string; count: number }[] {
+  const counts = new Map<string, number>();
+  for (const monument of monuments) {
+    const type = monument.nameOverride || monument.type || '?';
+    if (HIDDEN_RE.test(type)) continue;
+    const kind = type.replace(VARIANT_RE, '');
+    counts.set(kind, (counts.get(kind) ?? 0) + 1);
+  }
+  return [...counts].map(([type, count]) => ({ type, count })).sort((a, b) => a.type.localeCompare(b.type));
+}
 /** World saves are named "proceduralmap.<size>.<seed>.<saveVersion>.sav". */
 const SAVE_RE = /^proceduralmap\.\d+\.\d+\.(\d+)\.sav$/;
 
@@ -48,19 +68,16 @@ interface ApiStatus {
 }
 
 function toDetails(m: ApiMap): MapDetails {
-  const counts = new Map<string, number>();
-  for (const monument of m.monuments ?? []) {
-    const type = monument.nameOverride || monument.type || '?';
-    if (!TERRAIN_RE.test(type)) counts.set(type, (counts.get(type) ?? 0) + 1);
-  }
+  const monuments = summarizeMonuments(m.monuments ?? []);
   const b = m.biomePercentages;
   return {
     url: m.url ?? 'https://rustmaps.com',
     imageUrl: m.imageIconUrl ?? m.imageUrl ?? '',
     imageFullUrl: m.imageUrl ?? m.imageIconUrl ?? '',
     saveVersion: m.saveVersion ?? null,
-    totalMonuments: m.totalMonuments ?? 0,
-    monuments: [...counts].map(([type, count]) => ({ type, count })).sort((a, b) => a.type.localeCompare(b.type)),
+    // RustMaps' own total includes every rock and power line; count what is listed.
+    totalMonuments: monuments.reduce((sum, m) => sum + m.count, 0),
+    monuments,
     landPercentage: m.landPercentageOfMap ?? null,
     biomes: b ? { snow: b.s, desert: b.d, forest: b.f, tundra: b.t, jungle: b.j } : null,
     rivers: m.rivers ?? 0,

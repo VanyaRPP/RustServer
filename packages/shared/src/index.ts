@@ -114,8 +114,9 @@ export interface MapDetails {
   imageFullUrl: string;
   /** Rust save version the map was generated for. */
   saveVersion: number | null;
+  /** Sum of `monuments`. */
   totalMonuments: number;
-  /** Monuments by type, terrain features (mountains, lakes…) left out. */
+  /** Monuments by kind ("Fishing Village" ×3). Terrain, rocks, power lines, tunnel entrances and ruins left out. */
   monuments: { type: string; count: number }[];
   landPercentage: number | null;
   biomes: MapBiomes | null;
